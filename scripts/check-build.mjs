@@ -521,11 +521,6 @@ if (sitemap !== null) {
     }
     if (locUrls.has(expected)) checkedSitemapPages++;
     else issues.push(`sitemap.xml: public page not listed ${expected}`);
-    // lastmod は About 以外のすべての URL に付く。詳細はそのエントリの日付、
-    // 一覧・タグ・ページ送りは載っているエントリの最新日、トップとタグ一覧は
-    // サイト全体の最新日。About は本文がページファイル内の静的な文章なので
-    // 更新日を持たず、付けない（生成側 src/pages/sitemap.xml.ts の説明と対応）。
-    // About と Feed はビルド時に更新日を知る手立てが無いので lastmod を付けない。
     const skipsLastmod = ["/about/", "/feed/"].some(
       (path) => expected === new URL(path, SITE_ORIGIN).href,
     );

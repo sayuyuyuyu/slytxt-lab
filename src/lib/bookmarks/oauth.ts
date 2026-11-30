@@ -40,7 +40,6 @@ function basicAuth(clientId: string, clientSecret: string): string {
   return `Basic ${btoa(binary)}`;
 }
 
-/** 認可コードをトークンに交換する。 */
 export async function exchangeCode(options: {
   clientId: string;
   clientSecret?: string;

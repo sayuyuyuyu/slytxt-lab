@@ -18,7 +18,6 @@ export const MEDIA_ORIGIN = "https://media.slytxt.dev";
 
 const URL_IN_TEXT = /(https?:\/\/[^\s<>"'）)】]+)/g;
 
-/** 本文中の URL をリンクにする。 */
 function linkify(text: string): string {
   return escapeHtml(text).replace(URL_IN_TEXT, (url) => {
     return `<a href="${url}" rel="noopener noreferrer" target="_blank">${url}</a>`;
@@ -122,7 +121,6 @@ export type FeedItemsOptions = {
   nextHref?: string | null;
 };
 
-/** 投稿一覧の HTML。0件のときは空状態を返す。 */
 export function renderFeedItems(posts: FeedPost[], options: FeedItemsOptions = {}): string {
   if (posts.length === 0) {
     return "";

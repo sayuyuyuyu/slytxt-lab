@@ -358,7 +358,7 @@ html.light .theme-toggle__icon--moon {
 html.light .theme-toggle__icon--sun {
   display: inline-block;
 }
-/* The nav lives behind the hamburger button at every width. */
+
 .site-menu {
   position: absolute;
   inset: 100% 0 auto;

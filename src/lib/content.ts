@@ -37,7 +37,6 @@ export async function getArticles(
   return sortArticles(entries as ArticleEntry[]);
 }
 
-/** All article categories together. */
 export async function getAllArticles(): Promise<ArticleEntry[]> {
   const perCategory = await Promise.all(
     ARTICLE_COLLECTIONS.map((collection) => getArticles(collection))
