@@ -45,7 +45,7 @@ export function getEntryDate(entry: SiteEntry): Date {
 
 /**
  * 記事と Projects を混ぜて日付の新しい順に並べる。同じ日付はパスで固定する。
- * タグ詳細のように区分をまたぐ一覧で、区分の塊ではなく日付を基準にするため（#698）。
+ * 区分をまたぐ一覧で、区分の塊ではなく日付を基準にするため（#698）。
  */
 export function sortEntries<T extends SiteEntry>(entries: T[]): T[] {
   return [...entries].sort((a, b) => {

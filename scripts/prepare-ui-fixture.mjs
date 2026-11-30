@@ -16,7 +16,6 @@ for (const name of [
   "tsconfig.json",
 ]) {
   const source = path.join(root, name);
-  // Optional directories such as an empty public/ are skipped instead of failing.
   if (!(await stat(source).catch(() => null))) continue;
   await cp(source, path.join(target, name), { recursive: true });
 }
