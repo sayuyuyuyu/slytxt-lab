@@ -24,10 +24,9 @@ pnpm test:e2e       # Playwright で主要フローを確認（手順は e2e/REA
 
 ## 執筆と公開
 
-執筆は Obsidian プラグインか writer で行い、どちらも PR 経由で公開する。手順と仕組みはそれぞれの README にある。
+執筆は Obsidian プラグインで行い、PR 経由で公開する。手順と仕組みは README にある。
 
 - [Obsidian プラグイン](tools/obsidian-slytxt/README.md)
-- [writer](tools/writer-cloudflare/README.md)
 
 ## ドキュメント
 

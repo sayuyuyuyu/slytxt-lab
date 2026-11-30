@@ -3,7 +3,7 @@
  * アイコン。テキストの字形（↗ や ☾）はフォントで大きさと位置が変わるため、
  * 線の太さと大きさを揃えた SVG を使う。
  */
-export type IconName = "search" | "moon" | "sun" | "arrow-up-right" | "close";
+export type IconName = "search" | "moon" | "sun" | "arrow-up-right";
 
 type Props = {
   name: IconName;
@@ -17,8 +17,7 @@ const PATHS: Record<IconName, string> = {
   moon: '<path d="M20 14.6A8.6 8.6 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6Z"/>',
   sun:
     '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>',
-  "arrow-up-right": '<path d="M7 17 17 7"/><path d="M9 7h8v8"/>',
-  close: '<path d="m6 6 12 12M18 6 6 18"/>'
+  "arrow-up-right": '<path d="M7 17 17 7"/><path d="M9 7h8v8"/>'
 };
 ---
 

@@ -556,10 +556,6 @@ html.light .theme-toggle__icon--sun {
   text-wrap: balance;
 }
 
-.not-found__message {
-  margin: 0 0 22px;
-  color: var(--text-muted);
-}
 .section {
   padding-block: var(--space-6);
 }
@@ -569,9 +565,6 @@ html.light .theme-toggle__icon--sun {
   align-items: end;
   gap: 24px;
   margin-bottom: 22px;
-}
-.section-head--following {
-  margin-top: 48px;
 }
 .section-head h2 {
   font-size: clamp(var(--text-2xl), 3vw, var(--text-3xl));
