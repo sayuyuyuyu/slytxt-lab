@@ -506,7 +506,7 @@ if (sitemap !== null) {
     const relative = path.relative(root, file);
     const route = "/" + relative.replace(/index\.html$/, "");
     const expected = new URL(route, SITE_ORIGIN).href;
-    // noindex pages (404 and Search) are intentionally left out of the sitemap.
+    // noindex pages (404) are intentionally left out of the sitemap.
     const isNoindex = relative === "404.html";
     // Listing pages with no entries are also left out on purpose (see the
     // count-based staticPaths in src/pages/sitemap.xml.ts): they render the

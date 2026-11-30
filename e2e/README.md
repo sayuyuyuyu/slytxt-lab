@@ -15,7 +15,6 @@ pnpm test:e2e
 ## 構成
 
 - `e2e/site.spec.mjs` … トップ・記事・メニュー・検索・絞り込み。
-- `e2e/writer.spec.mjs` … writer の主要フロー（保存、公開パネル、カバー、X 投稿）。
-- `e2e/start-*.mjs` … 使い捨てのサイト／writer をローカルで起動する。
+- `e2e/start-site.mjs` … 使い捨てのサイトをローカルで起動する。
 
-PR では `site.spec.mjs` だけを回す。writer の spec は main へのマージ後と手動（`pnpm test:e2e`）で回す。
+`pnpm test:e2e` はこの 1 本を回す。PR と main で同じものを回す。
