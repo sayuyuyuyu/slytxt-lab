@@ -50,7 +50,10 @@ execFileSync(bin("pagefind"), ["--site", "dist", "--glob", "**/*.html"], {
   stdio: "inherit"
 });
 
-const child = spawn(bin("astro"), ["preview", "--port", "4321", "--host", "127.0.0.1"], {
+// `--ignore-lock` は必須。Astro 7 はエージェント配下で `astro preview` を
+// 自動的にデーモン化するため、付けないとこのプロセスが即座に 0 で終了し、
+// Playwright の webServer が「exited early」で落ちる（CI では再現しない）。
+const child = spawn(bin("astro"), ["preview", "--port", "4321", "--host", "127.0.0.1", "--ignore-lock"], {
   cwd: target,
   stdio: "inherit"
 });
