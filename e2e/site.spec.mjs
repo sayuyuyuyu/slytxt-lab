@@ -181,6 +181,25 @@ test("site: ヘッダーの検索はページ遷移なしで開き、Esc で閉�
   await expect(open).toBeFocused();
 });
 
+test("site: 検索の読み込みに失敗したらパネル内に出して、そこから再試行できる", async ({ page }) => {
+  await page.route("**/pagefind/pagefind-ui.js", (route) => route.abort());
+  await page.goto(`${SITE_URL}/`);
+
+  const dialog = page.locator("[data-search-overlay]");
+  const error = page.locator("[data-search-error]");
+  await page.locator("[data-search-open]").first().click();
+
+  // 無言で閉じない。失敗したことがパネル内に残る。
+  await expect(dialog).toBeVisible();
+  await expect(error).toBeVisible();
+
+  // 失敗の原因を取り除けば、同じパネルから再試行できる。
+  await page.unroute("**/pagefind/pagefind-ui.js");
+  await page.locator("[data-search-retry]").click();
+  await expect(error).toBeHidden();
+  await expect(dialog.locator(".pagefind-ui__search-input")).toBeFocused();
+});
+
 test("site: 検索ページは廃止されている", async ({ page }) => {
   const response = await page.goto(`${SITE_URL}/search/`);
   expect(response.status()).toBe(404);

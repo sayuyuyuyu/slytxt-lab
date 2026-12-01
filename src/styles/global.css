@@ -1414,6 +1414,15 @@ html.js .adult-gate[data-locked="true"] {
 .search-panel .search-box {
   width: 100%;
 }
+.search-panel__error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.search-panel__error p {
+  margin: 0;
+  color: var(--text-muted);
+}
 
 /* ---------------------------------------------------------------------------
    Footer status bar

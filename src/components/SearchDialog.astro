@@ -11,6 +11,10 @@
 <div class="search-panel" id="search-panel" role="dialog" aria-label="Search" data-search-overlay hidden>
   <div class="search-panel__inner">
     <div id="search" class="search-box"></div>
+    <div class="search-panel__error" data-search-error hidden>
+      <p>検索を読み込めませんでした。</p>
+      <button class="button" type="button" data-search-retry>再読み込み</button>
+    </div>
   </div>
 </div>
 
@@ -21,6 +25,11 @@
       if (!panel) return;
 
       const triggers = () => Array.from(document.querySelectorAll("[data-search-open]"));
+
+      const errorBox = panel.querySelector("[data-search-error]");
+      const showError = (shown) => {
+        if (errorBox) errorBox.hidden = !shown;
+      };
 
       // 開いているかどうかをボタン側にも伝える（aria-haspopup だけでは状態が分からない）。
       const setExpanded = (expanded) => {
@@ -96,12 +105,17 @@
         openedFrom = from ?? document.activeElement;
         panel.hidden = false;
         setExpanded(true);
+        await attempt();
+      };
+
+      // 読み込みに失敗したら無言で閉じず、パネル内に原因と再試行を出す。
+      const attempt = async () => {
+        showError(false);
         try {
           await load();
           focusInput();
         } catch {
-          panel.hidden = true;
-          setExpanded(false);
+          showError(true);
         }
       };
 
@@ -121,6 +135,11 @@
           else close();
         });
       }
+
+      // 失敗したあと同じ画面から再試行できる。
+      panel.querySelector("[data-search-retry]")?.addEventListener("click", () => {
+        void attempt();
+      });
 
       document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && !panel.hidden) close();
