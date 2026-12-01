@@ -122,8 +122,9 @@ export type FeedItemsOptions = {
 };
 
 export function renderFeedItems(posts: FeedPost[], options: FeedItemsOptions = {}): string {
+  // 空の一覧を差し込むと、/feed/ は見出しだけの空ページになる。空であることを出す。
   if (posts.length === 0) {
-    return "";
+    return '<p class="feed-empty">No posts yet</p>';
   }
   const more = options.nextHref
     ? `<a class="feed-more button" href="${escapeHtml(options.nextHref)}">もっと見る</a>`

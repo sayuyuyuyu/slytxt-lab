@@ -259,8 +259,7 @@ test("feed: リンクカードになった URL は本文に出さない", () => 
   assert.ok(noCard.includes('<a href="https://example.com/"'));
 });
 
-test("feed: 0件なら何も出さず、次ページがあれば「もっと見る」を出す", () => {
-  assert.equal(renderFeedItems([]), "");
+test("feed: 次ページがあれば「もっと見る」を出し、0件では出さない", () => {
   const html = renderFeedItems(
     [{ id: "1", body: "x", createdAt: "2026-11-16T10:00:00.000Z", images: [] }],
     { nextHref: "/feed/?before=2026-11-16T10%3A00%3A00.000Z" }
@@ -341,6 +340,14 @@ function fakeContext({
   };
 }
 
+test("feed: 投稿が0件のときは空状態を返し、もっと見るは出さない", () => {
+  const html = renderFeedItems([], { nextHref: null });
+  assert.ok(html.includes('class="feed-empty"'));
+  assert.match(html, /No posts yet/);
+  assert.ok(!html.includes('class="feed-list"'));
+  assert.ok(!html.includes("もっと見る"));
+});
+
 test("feed: ページは雛形に一覧を差し込んで返す", async () => {
   const db = fakeDb([row({ body: "こんにちは" })]);
   const shell = `<main><!--feed:section:start--><section id="feed-title">Feed</section>${FEED_START}fallback${FEED_END}<!--feed:section:end--></main>`;
@@ -350,6 +357,15 @@ test("feed: ページは雛形に一覧を差し込んで返す", async () => {
   assert.match(response.headers.get("cache-control") ?? "", /max-age=60/);
   const body = await response.text();
   assert.ok(body.includes("こんにちは"));
+  assert.ok(!body.includes("fallback"));
+});
+
+test("feed: 投稿が0件でも /feed/ は空状態を出して 200 を返す", async () => {
+  const shell = `<main>${FEED_START}fallback${FEED_END}</main>`;
+  const response = await handleFeedPage(fakeContext({ db: fakeDb([]), shell }));
+  assert.equal(response.status, 200);
+  const body = await response.text();
+  assert.ok(body.includes('class="feed-empty"'));
   assert.ok(!body.includes("fallback"));
 });
 
