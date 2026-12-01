@@ -1,7 +1,3 @@
-/**
- * 公開先のパス・ブランチ名・公開 URL の規則。
- * - 記事は src/content/<category>/<slug>.md、ブランチは write/<slug>
- */
 export type PublishCategory = "tech" | "misc" | "comic" | "game" | "anime";
 
 export const PUBLISH_CATEGORIES: PublishCategory[] = ["tech", "misc", "comic", "game", "anime"];
@@ -10,7 +6,6 @@ export function isPublishCategory(value: string): value is PublishCategory {
   return (PUBLISH_CATEGORIES as string[]).includes(value);
 }
 
-/** 英数字とハイフンだけの slug。作れないときは日付に落とす。 */
 export function normalizeSlug(raw: string, fallbackDate: string): string {
   const cleaned = String(raw ?? "")
     .toLowerCase()
@@ -33,7 +28,6 @@ export function publicUrl(category: PublishCategory, slug: string): string {
   return `https://slytxt.dev/articles/${category}/${slug}/`;
 }
 
-/** JST の今日。 */
 export function todayInTokyo(now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Tokyo",

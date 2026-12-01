@@ -1,11 +1,5 @@
 ---
-/**
- * 検索パネル。ヘッダーの検索ボタンで、ヘッダーのすぐ下に開く（中央のモーダル
- * にはしない）。Pagefind の UI と索引は初回に開いたときだけ読み込む。
- *
- * ここに説明文・プレースホルダ・「閉じる」ボタンを置かない。UI で示す
- * （AGENTS.md の UI 規範）。
- */
+
 ---
 
 <div class="search-panel" id="search-panel" role="dialog" aria-label="Search" data-search-overlay hidden>
@@ -31,7 +25,6 @@
         if (errorBox) errorBox.hidden = !shown;
       };
 
-      // 開いているかどうかをボタン側にも伝える（aria-haspopup だけでは状態が分からない）。
       const setExpanded = (expanded) => {
         for (const trigger of triggers()) {
           trigger.setAttribute("aria-expanded", String(expanded));
@@ -108,7 +101,6 @@
         await attempt();
       };
 
-      // 読み込みに失敗したら無言で閉じず、パネル内に原因と再試行を出す。
       const attempt = async () => {
         showError(false);
         try {
@@ -136,7 +128,6 @@
         });
       }
 
-      // 失敗したあと同じ画面から再試行できる。
       panel.querySelector("[data-search-retry]")?.addEventListener("click", () => {
         void attempt();
       });
@@ -145,7 +136,6 @@
         if (event.key === "Escape" && !panel.hidden) close();
       });
 
-      // パネルの外を押したら閉じる。
       document.addEventListener("click", (event) => {
         if (panel.hidden) return;
         const target = event.target;

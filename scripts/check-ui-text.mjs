@@ -1,15 +1,3 @@
-/**
- * UI の文字を機械的に見張る。
- *
- * 決まり（AGENTS.md）: UI は見た目で示す。文字は、本人が書いたコンテンツ・
- * 見出し・カテゴリ・サイト名・操作に必要な最小限だけ。
- *
- *   node scripts/check-ui-text.mjs            検査
- *   node scripts/check-ui-text.mjs --write    現在の状態で許可リストを書き直す
- *
- * `ui-text-allowlist.json` に無い文字が UI に現れたら失敗する。文言を足すときは
- * 許可リストへ理由付きで追加する（レビューで必ず目に入る）。
- */
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,14 +19,12 @@ async function walk(dir) {
   return files;
 }
 
-/** コメントを落とす（コメント中の字形や例文は UI ではない）。 */
 function stripComments(source) {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/(^|[^:])\/\/.*$/gm, "$1");
 }
 
-/** .ts のうち、HTML を組み立てているテンプレート文字列から文字を集める。 */
 function templateStrings(source) {
   const text = stripComments(source);
   const found = new Set();
@@ -57,21 +43,19 @@ function templateStrings(source) {
   return found;
 }
 
-/** アイコンに使ってはいけない字形（文字の字形は位置と大きさが揃わない）。 */
 const BANNED_GLYPHS = /[\u2197\u2600\u263C\u263E\u2315\u25D0\u276F\u2715]/;
 
-/** .astro から、画面に出る文字（テキストノード）を集める。 */
 function visibleStrings(source) {
   let text = source.replace(/^---[\s\S]*?---/, "");
   text = text.replace(/<script[\s\S]*?<\/script>/gi, "");
   text = text.replace(/<style[\s\S]*?<\/style>/gi, "");
-  // タグを除いた残りがテキストノード。式 {…} の中は除外する。
+
   const nodes = text.split(/<[^>]*>/).map((node) => node.replace(/\{[^}]*\}/g, " "));
   const found = new Set();
   for (const node of nodes) {
     const value = node.replace(/\s+/g, " ").trim();
     if (!value) continue;
-    // 日本語、または UI に出る短い英字（見出し・ナビの名前）。
+
     if (JAPANESE.test(value) || /^[A-Za-z][A-Za-z0-9 .&/-]{1,24}$/.test(value)) found.add(value);
   }
   return found;

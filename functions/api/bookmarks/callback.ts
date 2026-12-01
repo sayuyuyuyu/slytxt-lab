@@ -24,7 +24,7 @@ export const onRequest: PagesFunction<PagesEnv> = async (context) => {
   await context.env.BOOKMARKS.delete(`${STATE_KEY}${state}`);
 
   try {
-    // Workers では fetch を裸で渡すと this がずれて Illegal invocation になる。
+
     const doFetch = fetch.bind(globalThis);
     const tokens = await exchangeCode({
       clientId,
@@ -37,7 +37,7 @@ export const onRequest: PagesFunction<PagesEnv> = async (context) => {
     });
     tokens.userId = await fetchUserId(doFetch, tokens.accessToken);
     await context.env.BOOKMARKS.put(TOKEN_KEY, JSON.stringify(tokens));
-    // 接続前に失敗した内容が残っていると次の朝まで更新されないので、消して取り直させる。
+
     await context.env.BOOKMARKS.delete(SNAPSHOT_KEY);
   } catch (error) {
     const message = error instanceof Error ? error.message : "不明なエラー";

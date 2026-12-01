@@ -7,7 +7,6 @@ import type {
 } from "./types.ts";
 import { XApiError, type XClient } from "./x.ts";
 
-/** 失敗が再認可でしか直らないものかどうかを見分ける。 */
 export function classifyError(error: unknown): BookmarkErrorKind {
   const message = error instanceof Error ? error.message : "";
   const body = error instanceof XApiError ? error.body : "";
@@ -22,22 +21,19 @@ export function classifyError(error: unknown): BookmarkErrorKind {
   return "temporary";
 }
 
-/** メディア付きの保存形式に変えたので、古いキャッシュは読まずに取り直す。 */
 export const SNAPSHOT_KEY = "snapshot:v3";
 export const AUTHORS_KEY = "authors:v2";
 export const LOCK_KEY = "refresh-lock";
 
-/** 取得時刻の記録が古い投稿者から落とす上限。 */
 const AUTHOR_CACHE_LIMIT = 1000;
 
 type CachedAuthor = BookmarkAuthor & { seenAt: string };
 
 export type RefreshPolicy = {
-  /** 失敗直後の再試行を抑える分数。 */
+
   retryMinutes: number;
 };
 
-/** boundary をまたいでいれば取り直す。失敗した内容は同じ日でも再試行し、叩きすぎは retryMinutes で抑える。 */
 export function shouldRefresh(
   snapshot: BookmarkSnapshot | null,
   now: Date,
@@ -48,7 +44,7 @@ export function shouldRefresh(
   const attempted = new Date(snapshot.attemptedAt).getTime();
   if (Number.isNaN(attempted)) return true;
   if (now.getTime() - attempted < policy.retryMinutes * 60_000) return false;
-  // 前回が失敗なら、同じ日でも取り直して直り次第反映する。
+
   if (snapshot.error) return true;
   return attempted < boundary.getTime();
 }
@@ -94,14 +90,13 @@ export async function readSnapshot(store: KeyValueStore): Promise<BookmarkSnapsh
   return readJson<BookmarkSnapshot>(store, SNAPSHOT_KEY);
 }
 
-/** 投稿者を引いてから、表示する並びを組み立てる。 */
 async function buildItems(deps: FeedDeps, posts: Awaited<ReturnType<XClient["bookmarks"]>>) {
   const store = deps.store;
   const authors = await readAuthorCache(store);
   const missing = [...new Set(posts.map((post) => post.authorId))].filter((id) => !authors[id]);
 
   if (missing.length > 0) {
-    // 投稿者が引けなくても、その投稿だけ落として続ける。
+
     const fetched = await deps.x.authors(missing).catch(() => [] as BookmarkAuthor[]);
     for (const author of fetched) {
       authors[author.id] = { ...author, seenAt: deps.now.toISOString() };
@@ -128,7 +123,6 @@ async function buildItems(deps: FeedDeps, posts: Awaited<ReturnType<XClient["boo
   return items;
 }
 
-/** X から取り直して KV を更新する。失敗しても既存の内容は壊さない。 */
 export async function refreshSnapshot(deps: FeedDeps): Promise<BookmarkSnapshot> {
   const previous = await readSnapshot(deps.store);
   const attemptedAt = deps.now.toISOString();
@@ -155,7 +149,6 @@ export async function refreshSnapshot(deps: FeedDeps): Promise<BookmarkSnapshot>
   }
 }
 
-/** KV ベースの best effort な排他。取れなければ null を返す。 */
 async function withLock<T>(store: KeyValueStore, run: () => Promise<T>): Promise<T | null> {
   if ((await store.get(LOCK_KEY)) !== null) return null;
   await store.put(LOCK_KEY, "1", { expirationTtl: 60 });
@@ -166,7 +159,6 @@ async function withLock<T>(store: KeyValueStore, run: () => Promise<T>): Promise
   }
 }
 
-/** 必要なら取得し直してから、表示に使う内容を返す。 */
 export async function readFeed(
   deps: FeedDeps
 ): Promise<{ snapshot: BookmarkSnapshot | null; refreshed: boolean }> {
@@ -178,6 +170,5 @@ export async function readFeed(
   const refreshed = await withLock(deps.store, () => refreshSnapshot(deps));
   if (refreshed) return { snapshot: refreshed, refreshed: true };
 
-  // 別のリクエストが更新中。いまある内容をそのまま返す。
   return { snapshot: await readSnapshot(deps.store), refreshed: false };
 }

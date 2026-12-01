@@ -1,4 +1,3 @@
-/** Verify generated routes and links without another dependency. */
 import assert from "node:assert/strict";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
@@ -13,16 +12,16 @@ async function files(directory) {
   }
   return result;
 }
-/** ISO 8601（toISOString と同じ表記）の日時か。 */
+
 const isIsoTime = (value) =>
   value !== undefined &&
   !Number.isNaN(Date.parse(value)) &&
   new Date(value).toISOString() === value;
-/**
- * theme-color の期待値。パレット（global.css の --c-*）から読む。
- * ダークは --c-navy-900、ライトは --c-white-100。
- */
+
 const globalCss = await readFile(path.join(root, "..", "src", "styles", "global.css"), "utf8");
+if (!globalCss.includes("source(none)")) {
+  throw new Error("global.css の tailwind import に source(none) がありません");
+}
 const paletteValue = (name) =>
   globalCss.match(new RegExp(`--${name}:\\s*(#[0-9a-fA-F]{6})`))?.[1]?.toLowerCase() ?? "";
 const themeColors = {
@@ -139,9 +138,7 @@ for (const file of htmlFiles) {
     issues.push(
       `${relative}: viewport ${viewport} does not match width=device-width, initial-scale=1`,
     );
-  // theme-color は --bg（ダークは --c-navy-900、ライトは --c-white-100）と
-  // 一致している必要がある。期待値は global.css のパレットから導き、
-  // パレットを変えたのに HTML を直し忘れたら落ちるようにする。
+
   const themeColor = metaContent("name", "theme-color")?.toLowerCase();
   if (themeColor === themeColors.dark) checkedThemeColors++;
   else if (!themeColor) issues.push(`${relative}: missing theme-color meta`);
@@ -149,7 +146,7 @@ for (const file of htmlFiles) {
     issues.push(
       `${relative}: theme-color ${themeColor} does not match ${themeColors.dark}`,
     );
-  // ライトに切り替えたときの値も、ページのスクリプトに埋まっている。
+
   if (!html.toLowerCase().includes(themeColors.light))
     issues.push(
       `${relative}: theme-color for light theme (${themeColors.light}) is missing`,
@@ -159,11 +156,9 @@ for (const file of htmlFiles) {
   try {
     ogImagePath = new URL(ogImageUrl).pathname;
   } catch {}
-  // The default OG image shows only the site name and description, so its
-  // alt must be the site name, not the page title.
+
   const imageAlt = ogImagePath === "/og/site.png" ? "slytxt.dev" : title;
-  // 記事の詳細ページだけが ArticleLayout を使い、
-  // og:type=article と article:* の日時メタを出す。パスの形から決める。
+
   const isArticle =
     /^articles\/(?:tech|misc|comic|game|anime)\/[^/]+\/index\.html$/.test(relative);
   for (const [attr, name, expected] of [
@@ -188,10 +183,7 @@ for (const file of htmlFiles) {
       issues.push(`${relative}: ${name} does not match ${expected}`);
     else checkedSocial++;
   }
-  // article:* の日時メタは BaseLayout が og:type=article のときだけ出す。
-  // 欠落・破損と、article でないページへの混入の両方を検出する。
-  // 分岐は og:type の値ではなくページ種別で決める。og:type が欠落した
-  // ページを「article でないページ」として素通りさせないため。
+
   const publishedTime = metaContent("property", "article:published_time");
   const modifiedTime = metaContent("property", "article:modified_time");
   if (isArticle) {
@@ -256,7 +248,7 @@ for (const file of htmlFiles) {
       else checkedStructured++;
     }
   }
-  // BreadcrumbList must match the visible breadcrumbs, if any.
+
   const breadcrumbNav = html.match(/<nav\b[^>]*\bclass="breadcrumbs"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
   const breadcrumbLd = jsonLdItems.find((item) => item?.["@type"] === "BreadcrumbList");
   if (breadcrumbNav && !breadcrumbLd) {
@@ -311,7 +303,7 @@ for (const file of htmlFiles) {
       if (breadcrumbOk) checkedStructured++;
     }
   }
-  // ids must be unique, and aria / label references must resolve in-page.
+
   {
     const idCounts = new Map();
     for (const m of html.matchAll(/\bid="([^"]+)"/g)) {
@@ -335,8 +327,7 @@ for (const file of htmlFiles) {
       else if (ref) issues.push(`${relative}: label for references missing id "${ref}"`);
     }
   }
-  // /feed/ とトップは静的ビルドの雛形で、一覧は Pages Functions が
-  // 目印の間に差し込む。
+
   if (relative === "feed/index.html" || relative === "index.html") {
     for (const marker of ["<!--feed:start-->", "<!--feed:end-->"])
       if (html.includes(marker)) checkedFeedMarkers++;
@@ -347,8 +338,7 @@ for (const file of htmlFiles) {
   if (/<a\b[^>]*\bhref="#main-content"[^>]*>/.test(html))
     checkedSkipLinks++;
   else issues.push(`${relative}: missing skip link`);
-  // head の link 要素は、href 自体が消えると本文のリンク走査では検出できない。
-  // RSS の自動検出と favicon 3点は 404 を含む全ページで出す前提で見る。
+
   const headLinks = [...html.matchAll(/<link\b[^>]*>/g)].map((match) => match[0]);
   const hasHeadLink = (rel, href) =>
     headLinks.some(
@@ -419,8 +409,7 @@ for (const file of htmlFiles) {
     }
   }
   for (const tag of html.matchAll(/<img\b[^>]*>/g)) {
-    // An empty alt is fine for decorative images; only a missing
-    // attribute means the alternative text was dropped entirely.
+
     if (/\balt="[^"]*"/.test(tag[0])) checkedImgAlts++;
     else issues.push(`${relative}: img without alt attribute`);
   }
@@ -477,7 +466,7 @@ try {
 if (sitemap !== null) {
   if (!sitemap.includes("<urlset")) issues.push("sitemap.xml: missing urlset");
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  // <url> ごとに lastmod を引けるようにする（未指定は undefined）。
+
   const lastmods = new Map();
   for (const block of sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
     const loc = block[1].match(/<loc>([^<]+)<\/loc>/)?.[1];
@@ -506,11 +495,9 @@ if (sitemap !== null) {
     const relative = path.relative(root, file);
     const route = "/" + relative.replace(/index\.html$/, "");
     const expected = new URL(route, SITE_ORIGIN).href;
-    // noindex pages (404) are intentionally left out of the sitemap.
+
     const isNoindex = relative === "404.html";
-    // Listing pages with no entries are also left out on purpose (see the
-    // count-based staticPaths in src/pages/sitemap.xml.ts): they render the
-    // EmptyState component instead of any content.
+
     const html = await readFile(file, "utf8");
     const isEmptyListing = html.includes('class="empty-state"');
     if (isNoindex || isEmptyListing) {
@@ -546,7 +533,7 @@ if (rssXml !== null) {
   if (!rssXml.includes("<channel")) issues.push("rss.xml: missing channel");
   const items = [...rssXml.matchAll(/<item>([\s\S]*?)<\/item>/g)];
   if (items.length === 0) issues.push("rss.xml: no item entries");
-  // Channel metadata lives before the first item.
+
   const channelHead = rssXml.split("<item>")[0];
   const language = channelHead.match(/<language>([^<]+)<\/language>/)?.[1]?.trim();
   if (language === "ja") checkedRssMeta++;
@@ -651,7 +638,7 @@ if (redirectsTxt !== null) {
       issues.push(`_redirects: line without target: ${line}`);
       continue;
     }
-    // Dynamic targets cannot be resolved to a single file in dist.
+
     if (target.includes(":splat") || target.includes("*")) continue;
     let pathname = target;
     if (/^[a-z][a-z0-9+.-]*:/i.test(target)) {

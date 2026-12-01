@@ -1,4 +1,3 @@
-/** Disposable copy: test content never enters the source checkout or its dist. */
 import { cp, mkdir, mkdtemp, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";

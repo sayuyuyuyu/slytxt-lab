@@ -1,19 +1,9 @@
-/**
- * 短文フィードの HTML 断片。ページの外枠（head・ヘッダー・フッター）は
- * Astro がビルドした /feed/index.html をそのまま使い、このファイルは
- * 投稿一覧の部分だけを組み立てる。
- *
- * 外枠との受け渡しは HTML コメントの目印で行う。
- *   <!--feed:start--> …ここを置き換える… <!--feed:end-->
- * 目印が消えたら差し込みが効かなくなるので、check-build でも存在を検証する。
- */
 import { escapeHtml } from "../html.ts";
 import type { FeedImage, FeedLink, FeedPost } from "./types.ts";
 
 export const FEED_START = "<!--feed:start-->";
 export const FEED_END = "<!--feed:end-->";
 
-/** 画像の配信元。R2 の pub/ を tools/media-cloudflare が返す。 */
 export const MEDIA_ORIGIN = "https://media.slytxt.dev";
 
 const URL_IN_TEXT = /(https?:\/\/[^\s<>"'）)】]+)/g;
@@ -24,16 +14,11 @@ function linkify(text: string): string {
   });
 }
 
-/**
- * 改行はそのまま尊重する（Markdown は使わない）。
- * リンクカードになった URL は本文に出さない（カード側で辿れるため）。
- * カード化されなかった URL は従来どおり本文にリンクとして残る。
- */
 function renderBody(body: string, cardUrl?: string): string {
   let text = body;
   if (cardUrl) {
     text = text.split(cardUrl).join("");
-    // 除去で残った行頭・行末の空白と、連続した空白を整える。
+
     text = text
       .replace(/[ \t]+\n/g, "\n")
       .replace(/\n[ \t]+/g, "\n")
@@ -47,10 +32,6 @@ function renderBody(body: string, cardUrl?: string): string {
     .join("\n");
 }
 
-/**
- * 画像はカードの見た目に寄せる: 1枚目はカード上部のサムネイル、
- * 2枚目以降は下部の小さいサムネイル列にする。
- */
 function renderImages(images: FeedImage[]): { thumb: string; thumbs: string } {
   if (images.length === 0) return { thumb: "", thumbs: "" };
   const img = (image: FeedImage, cls: string) =>
@@ -85,7 +66,6 @@ function renderLink(link: FeedLink | undefined): string {
   )}" target="_blank" rel="noopener noreferrer">${parts}</a>`;
 }
 
-/** 投稿時刻を JST の「2026/11/16 19:30」表記にする。 */
 export function formatTimestamp(iso: string): { label: string; datetime: string } {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return { label: iso, datetime: iso };
@@ -117,12 +97,12 @@ ${renderLink(post.link)}
 }
 
 export type FeedItemsOptions = {
-  /** 次のページの URL。null なら「もっと見る」を出さない。 */
+
   nextHref?: string | null;
 };
 
 export function renderFeedItems(posts: FeedPost[], options: FeedItemsOptions = {}): string {
-  // 空の一覧を差し込むと、/feed/ は見出しだけの空ページになる。空であることを出す。
+
   if (posts.length === 0) {
     return '<p class="feed-empty">No posts yet</p>';
   }
@@ -132,10 +112,6 @@ export function renderFeedItems(posts: FeedPost[], options: FeedItemsOptions = {
   return `<ol class="feed-list">${posts.map(renderPost).join("\n")}</ol>${more}`;
 }
 
-/**
- * ビルド済みの外枠に一覧を差し込む。目印が無ければ null を返し、
- * 呼び出し側が外枠の不備として扱えるようにする。
- */
 export function injectFeed(shell: string, itemsHtml: string): string | null {
   const start = shell.indexOf(FEED_START);
   const end = shell.indexOf(FEED_END, start + FEED_START.length);

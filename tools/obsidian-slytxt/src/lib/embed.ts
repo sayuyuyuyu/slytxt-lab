@@ -1,9 +1,3 @@
-/**
- * 埋め込み URL の入力支援。サイト側（src/lib/remark-embed.mjs）と同じ規則で、
- * URL だけの段落が公開側で埋め込みになる。ここでは URL の種別判定と、
- * 段落として独立させる挿入形だけを扱う（保存形式は URL のまま）。
- */
-
 export type EmbedKind = "youtube" | "spotify" | "x" | "link";
 
 export type EmbedInfo = { type: EmbedKind; url: string };
@@ -38,7 +32,6 @@ function isXPost(url: URL): boolean {
   return /^\/[A-Za-z0-9_]+\/status\/\d+/.test(url.pathname);
 }
 
-/** URL を埋め込み種別に分ける。URL でなければ null。 */
 export function classifyEmbedUrl(raw: string): EmbedInfo | null {
   const url = String(raw ?? "").trim();
   if (!/^https?:\/\/\S+$/.test(url)) return null;
@@ -54,7 +47,6 @@ export function classifyEmbedUrl(raw: string): EmbedInfo | null {
   return { type: "link", url };
 }
 
-/** 種別の表示名（挿入後の通知に出す）。 */
 export function embedLabel(info: EmbedInfo): string {
   switch (info.type) {
     case "youtube":
@@ -68,7 +60,6 @@ export function embedLabel(info: EmbedInfo): string {
   }
 }
 
-/** カーソル位置に段落として独立させて挿入する形。前後の空行を確保する。 */
 export function embedInsertion(url: string): string {
   return `\n\n${url}\n\n`;
 }

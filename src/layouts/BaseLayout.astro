@@ -42,8 +42,7 @@ const {
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const imageUrl = new URL(image, Astro.site);
-// The default OG image shows only the site name and description, not the
-// page title, so its alt follows the image content instead of the title.
+
 const imageAlt = image === "/og/site.png" ? site.name : title;
 const websiteJsonLd = {
   "@context": "https://schema.org",
@@ -125,7 +124,7 @@ const breadcrumbJsonLd =
         ]
       }
     : undefined;
-// A literal "<" inside the JSON could close the script element early.
+
 const toJsonLd = (data: unknown) => JSON.stringify(data).replaceAll("<", "\\u003c");
 ---
 
@@ -144,7 +143,7 @@ const toJsonLd = (data: unknown) => JSON.stringify(data).replaceAll("<", "\\u003
     <script is:inline>
       (() => {
         document.documentElement.classList.add("js");
-        // 紺のダークが既定。`light` は明示的に選んだときだけ。
+
         try {
           const isLight = localStorage.getItem("theme") === "light";
           document.documentElement.classList.toggle("light", isLight);
@@ -157,8 +156,7 @@ const toJsonLd = (data: unknown) => JSON.stringify(data).replaceAll("<", "\\u003
       })();
     </script>
     <script is:inline>
-      // 直前の操作がキーボードかポインタかを html に持たせる（skip-link の表示に使う）。
-      // 読み込み直後はポインタ扱いにして、フォーカスの復元で skip-link を出さない。
+
       document.documentElement.dataset.input = "pointer";
       window.addEventListener(
         "pointerdown",
@@ -172,8 +170,7 @@ const toJsonLd = (data: unknown) => JSON.stringify(data).replaceAll("<", "\\u003
       });
     </script>
     <script is:inline>
-      // 出現アニメーションが動かない場合でも内容が消えないように。
-      // 正常に初期化できた場合は、画面外要素の出現を IntersectionObserver に任せる。
+
       window.addEventListener("load", () => {
         window.setTimeout(() => {
           if (document.documentElement.dataset.motionReady === "true") return;
@@ -230,10 +227,7 @@ const toJsonLd = (data: unknown) => JSON.stringify(data).replaceAll("<", "\\u003
       <SiteFooter />
     </div>
     <script is:inline>
-      // 出現アニメーションは IntersectionObserver + CSS transition で行う
-      // （以前は motion パッケージを使っていたが、全ページで読むには重い）。
-      // 動きの仕様は従来どおり: 画面に入ったら、兄弟要素の並び順に
-      // 少しずつ遅らせてふわりと出す。
+
       (() => {
         document.documentElement.dataset.motionReady = "true";
         const targets = Array.from(document.querySelectorAll("[data-motion]"));

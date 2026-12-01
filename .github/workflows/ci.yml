@@ -41,8 +41,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Build は Check / Test と依存関係がないので、裏で並行して走らせる。
-      # 終了コードはファイル経由で受け取り、「Wait for build」で合流する。
       - name: Start build in background
         run: |
           ( pnpm build > "${RUNNER_TEMP}/ci-build.log" 2>&1; echo $? > "${RUNNER_TEMP}/ci-build.exit" ) < /dev/null > /dev/null 2>&1 &
@@ -71,11 +69,15 @@ jobs:
       - name: Check generated links
         run: pnpm run check:build
 
-      # UI の文字は見た目で示す（AGENTS.md）。許可リストに無い文字が増えたら落ちる。
+      - name: Check no comments
+        run: pnpm run check:comments
+
+      - name: Check e2e flags
+        run: pnpm run check:e2e-flags
+
       - name: Check UI text allowlist
         run: pnpm run check:ui-text
 
-  # 主要フローを実ブラウザで確認する。サイトをローカルでビルドして配信する。
   e2e:
     name: e2e
     runs-on: ubuntu-latest
@@ -101,9 +103,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # ブラウザ本体はバージョンごとにキャッシュし、ダウンロードを省く。
-      # `--with-deps` は外す。OS 依存パッケージは runner に揃っており、
-      # apt でフォントを落とす 6 分が e2e の大半を占めていたため。
       - name: Write Playwright version
         run: node -p "require('./node_modules/@playwright/test/package.json').version" > .playwright-version
 
@@ -118,7 +117,6 @@ jobs:
       - name: Install Playwright browser
         run: pnpm exec playwright install chromium
 
-      # e2e はサイトの 1 本だけ。PR と main で同じものを回す。
       - name: Run e2e
         run: pnpm test:e2e
 

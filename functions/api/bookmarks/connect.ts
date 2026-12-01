@@ -3,7 +3,6 @@ import { oauthResultPage } from "../../../src/lib/bookmarks/oauth-page.ts";
 import { matchesSecret, randomToken } from "../../../src/lib/bookmarks/secret.ts";
 import type { PagesEnv, PagesFunction } from "../../../src/lib/bookmarks/types.ts";
 
-/** 認可を始める。合言葉が無いと URL を返さない。 */
 export const onRequest: PagesFunction<PagesEnv> = async (context) => {
   const url = new URL(context.request.url);
   const key = url.searchParams.get("key") ?? context.request.headers.get("x-admin-token");

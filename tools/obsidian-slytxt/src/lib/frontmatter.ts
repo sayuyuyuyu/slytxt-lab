@@ -1,9 +1,3 @@
-/**
- * 公開ファイルの frontmatter を組み立てる。サイト側のスキーマ
- * （src/content.config.ts）に合わせ、キーの順序を固定する。
- *
- * YAML の型に依存しないよう、値は必要最小限の引用だけを行う。
- */
 import type { PublishCategory } from "./slug";
 export type FrontmatterInput = {
   title: string;
@@ -12,11 +6,10 @@ export type FrontmatterInput = {
   updated?: string;
   tags: string[];
   cover?: string;
-  /** プラグインが管理しない frontmatter の行。原文のまま後ろに置く。 */
+
   extras?: string[];
 };
 
-/** プラグインが組み立て直すキー。extras からは外す。 */
 const MANAGED_KEYS = new Set([
   "title",
   "description",
@@ -27,11 +20,6 @@ const MANAGED_KEYS = new Set([
   "category"
 ]);
 
-/**
- * ノートの frontmatter（--- の内側）から、管理外のキーの行を取り出す。
- * adult や未知のキーを公開ファイルでもそのまま残すため、値は解釈せず
- * 行のまま引き継ぐ（#773）。入れ子の行は直前のキーに付いていく。
- */
 export function extractExtras(rawFrontmatter: string): string[] {
   const extras: string[] = [];
   let keeping = false;
@@ -43,13 +31,12 @@ export function extractExtras(rawFrontmatter: string): string[] {
       if (keeping) extras.push(line.replace(/\s+$/, ""));
       continue;
     }
-    // 先頭が空白の行は直前のキーの続き。管理外のキーにだけ付ける。
+
     if (keeping && /^\s/.test(line)) extras.push(line.replace(/\s+$/, ""));
   }
   return extras;
 }
 
-/** YAML のプレーンテキストとして安全に書けない値を引用する。 */
 function quote(value: string): string {
   if (value === "") return '""';
   const needsQuote =
@@ -60,7 +47,6 @@ function quote(value: string): string {
   return needsQuote ? `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n")}"` : value;
 }
 
-/** tags はインライン配列で書く（10件程度なので読みやすい）。 */
 function tagList(tags: string[]): string {
   const unique = [...new Set(tags.map((tag) => tag.trim()).filter(Boolean))].slice(0, 10);
   return `[${unique.map(quote).join(", ")}]`;
@@ -68,7 +54,7 @@ function tagList(tags: string[]): string {
 
 export function serializeFrontmatter(input: FrontmatterInput): string {
   const lines = ["---"];
-  // タイトル無しのメモは title: "" を明示する（サイトのスキーマがキーを要求する）。
+
   lines.push(`title: ${quote(input.title)}`);
   lines.push(`description: ${quote(input.description)}`);
   lines.push(`published: ${input.published}`);
@@ -82,16 +68,10 @@ export function serializeFrontmatter(input: FrontmatterInput): string {
   return lines.join("\n");
 }
 
-/** frontmatter + 本文。末尾の改行を1つに揃える。 */
 export function documentBody(frontmatter: FrontmatterInput, body: string): string {
   return `${serializeFrontmatter(frontmatter)}\n\n${body.trim()}\n`;
 }
 
-/**
- * 単独で埋め込みになる行か。サイト側の isEmbedOnlyLine（src/lib/entries.ts）と
- * 同じ判定にし、画像だけの行も除く。本文の先頭が URL や画像でも、それを
- * タイトルにしないため（#774）。
- */
 export function isEmbedOnlyLine(line: string): boolean {
   const text = line.trim();
   if (/^https?:\/\/\S+$/.test(text)) return true;
@@ -102,10 +82,6 @@ export function isEmbedOnlyLine(line: string): boolean {
   return link ? link[1] === link[2] : false;
 }
 
-/**
- * 記事のタイトル。指定が無ければ本文の最初の行をそのまま使う（2026-12-02 の本人の指示）。
- * 見出しなら `#` の記号だけを落とし、中身は書き換えない。カテゴリで変えない。
- */
 export function deriveTitle(title: string | undefined, body: string): string {
   const given = (title ?? "").trim();
   if (given && given !== "無題") return given;

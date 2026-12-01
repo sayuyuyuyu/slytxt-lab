@@ -9,7 +9,6 @@ export { wrapText } from "./og-wrap";
 const WIDTH = 1200;
 const HEIGHT = 630;
 
-/** 現行サイトのパレット（src/styles/global.css の明地テーマ）。 */
 const BG = "#f2f2f2";
 const TEXT = "#1f2d40";
 const MUTED = "#515d73";
@@ -17,7 +16,6 @@ const ACCENT = "#025959";
 
 const FONT = "Hiragino Sans, Noto Sans JP, sans-serif";
 
-/** OG 画像の寸法。BaseLayout の og:image:width / og:image:height と生成側を一致させるための公開定数。 */
 export const OG_IMAGE_WIDTH = WIDTH;
 export const OG_IMAGE_HEIGHT = HEIGHT;
 
@@ -29,7 +27,7 @@ export function renderOgPng(options: {
   const titleLines = wrapText(options.title);
   const eyebrow = options.category ? categoryLabels[options.category] : null;
   const footer = options.date ? `${formatDate(options.date)} / ${site.name}` : site.description;
-  // 行数が少ないときは、タイトルの塊が上に寄りすぎないよう下げる（最大3行）。
+
   const titleTop = 250 + ((3 - titleLines.length) * 76) / 2;
   const titleSpans = titleLines
     .map(

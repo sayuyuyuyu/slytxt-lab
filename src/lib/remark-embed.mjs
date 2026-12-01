@@ -1,20 +1,3 @@
-/**
- * 「URL だけの段落」を埋め込みに変える Sätteri mdast プラグイン。
- * （Astro 7 の標準 Markdown 処理系は Sätteri。astro.config.mjs で
- *   processor: satteri({ mdastPlugins: [embedMdastPlugin] }) として渡す。）
- *
- * note と同じく、URL を段落に単独で置くと公開側で埋め込み表示になる。
- * 保存形式は markdown の URL のままなので、他のツールでも本文が壊れない。
- * 変換するのは段落の中身が URL 1つだけのときだけ。本文中の通常リンクや、
- * リンク文字が URL と違うリンクは触らない。
- *
- * - YouTube: youtube-nocookie の iframe
- * - Spotify: 公式埋め込みの iframe
- * - X (Twitter): 公式埋め込み（blockquote。widgets.js は表示側がページに1回だけ読み込む）
- * - それ以外の URL: ビルド時に OGP を取得してリンクカードにする。
- *   取得できない場合はホスト名だけのカードに落とす（ビルドは止めない）。
- */
-
 import { escapeHtml } from "./html.ts";
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{6,}$/;
@@ -61,14 +44,13 @@ function spotifyItem(url) {
     return null;
   }
   if (parsed.hostname !== "open.spotify.com") return null;
-  // パスの先頭にロケール（/intl-ja など）が付くことがある。
+
   const match = parsed.pathname.match(
     /^\/(?:intl-[A-Za-z]{2}(?:-[A-Za-z]{2})?\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{10,})/
   );
   return match ? { kind: match[1], id: match[2] } : null;
 }
 
-/** URL を埋め込み種別に分ける。埋め込み対象でない（URL でない）場合は null。 */
 export function classifyEmbedUrl(raw) {
   const url = String(raw ?? "").trim();
   if (!/^https?:\/\/\S+$/.test(url)) return null;
@@ -86,7 +68,7 @@ export function youtubeEmbedHtml(id) {
 }
 
 export function spotifyEmbedHtml({ kind, id }) {
-  // 高さは Spotify 公式埋め込みの標準（track / episode は 152、それ以外は 352）。
+
   const height = kind === "track" || kind === "episode" ? 152 : 352;
   return `<div class="embed embed--spotify"><iframe src="https://open.spotify.com/embed/${escapeHtml(kind)}/${escapeHtml(id)}" title="Spotify player" width="100%" height="${height}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe></div>`;
 }
@@ -112,8 +94,6 @@ export function linkCardHtml({ url, ogp }) {
     : "";
   return `<a class="link-card" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${image}<span class="link-card__body"><span class="link-card__title">${escapeHtml(title)}</span>${description}<span class="link-card__host">${escapeHtml(host)}</span></span></a>`;
 }
-
-/* ---- OGP の取得（ビルド時） ---- */
 
 const ogpCache = new Map();
 
@@ -142,7 +122,6 @@ function metaContent(html, keys) {
   return "";
 }
 
-/** ページの OGP を取る。取れない・HTML でない場合は null（呼び出し側で素のカードにする）。 */
 export async function fetchOgp(url) {
   if (ogpCache.has(url)) return ogpCache.get(url);
   const promise = (async () => {
@@ -185,9 +164,6 @@ export async function fetchOgp(url) {
   return promise;
 }
 
-/* ---- mdast の走査 ---- */
-
-/** 段落の中身が URL 1つだけなら、その URL を返す。 */
 function paragraphUrl(node) {
   if (node?.type !== "paragraph" || !Array.isArray(node.children)) return null;
   if (node.children.length !== 1) return null;
@@ -204,10 +180,6 @@ function paragraphUrl(node) {
   return null;
 }
 
-/**
- * URL から埋め込み HTML を作る。埋め込み対象でなければ null。
- * テスト用に fetchOgpFn で OGP 取得を差し替えられる。
- */
 export async function embedHtmlForUrl(url, fetchOgpFn = fetchOgp) {
   const classified = classifyEmbedUrl(url);
   if (!classified) return null;
@@ -217,10 +189,6 @@ export async function embedHtmlForUrl(url, fetchOgpFn = fetchOgp) {
   return linkCardHtml({ url: classified.url, ogp: await fetchOgpFn(classified.url) });
 }
 
-/**
- * Sätteri の mdast プラグイン。paragraph visitor で URL だけの段落を
- * 埋め込み HTML の html ノードへ置き換える（ctx.replaceNode）。
- */
 export const embedMdastPlugin = {
   name: "slytxt-embed",
   async paragraph(node, ctx) {

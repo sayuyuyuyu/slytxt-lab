@@ -1,13 +1,3 @@
-/**
- * 短文フィードの投稿 API。投稿用の Worker（tools/feed-cloudflare）が呼ぶ。
- *
- *   GET  /api/posts?before=<ISO 8601>  直近の投稿
- *   POST /api/posts                    投稿を1件作る（リンクカードはここで取得）
- *   POST /api/media                    画像を1枚アップロードする
- *
- * 書き込みは独自ヘッダ x-slytxt-client と同一オリジンだけを許可する
- * （Cloudflare Access が入口を守る前提の二重の防御）。
- */
 import { createFeedPost, decodeFeedCursor, deleteFeedPost, readFeedPage } from "./store.ts";
 import {
   IMAGE_TYPES,
@@ -23,12 +13,10 @@ import {
 } from "./compose.ts";
 import { FEED_PAGE_SIZE, type FeedDatabase, type FeedEnv, type FeedPost } from "./types.ts";
 
-/** OGP を読む HTML の上限。巨大なページを丸ごと読まない。 */
 const MAX_HTML_BYTES = 300 * 1024;
-/** リンク先の取得は5秒で諦める。投稿を待たせすぎない。 */
+
 const OGP_TIMEOUT_MS = 5000;
 
-/** R2 のうち使う部分だけ。 */
 export type MediaBucket = {
   put(
     key: string,
@@ -40,7 +28,7 @@ export type MediaBucket = {
 
 export type FeedApiEnv = FeedEnv & {
   MEDIA?: MediaBucket;
-  /** テストから差し替えるための fetch。 */
+
   FETCH?: typeof fetch;
 };
 
@@ -63,7 +51,6 @@ function error(message: string, status: number): Response {
   return json({ error: message }, status);
 }
 
-/** 書き込みの防御。独自ヘッダと同一オリジンだけを通す。 */
 export function writeAllowed(request: Request): boolean {
   if (request.headers.get("x-slytxt-client") !== "1") return false;
   const origin = request.headers.get("origin");
@@ -84,7 +71,6 @@ async function readJson(request: Request, limit = 100_000): Promise<unknown> {
   return JSON.parse(text);
 }
 
-/** 画像1枚を受け取り、media Worker が配信できるキーで R2 の pub/ へ置く。 */
 async function uploadMedia(request: Request, env: FeedApiEnv): Promise<Response> {
   if (!env.MEDIA) return error("画像の保存先（R2）が未設定です。", 500);
   const contentType = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
@@ -101,7 +87,6 @@ async function uploadMedia(request: Request, env: FeedApiEnv): Promise<Response>
   return json({ key, url: `https://media.slytxt.dev/${key}` }, 201);
 }
 
-/** リンク先の OGP を読む。取れなければカードを付けない（投稿自体は成功させる）。 */
 async function fetchLink(env: FeedApiEnv, url: string): Promise<FeedPost["link"]> {
   if (!isPublicHttpUrl(url)) return undefined;
   const doFetch = env.FETCH ?? fetch;
@@ -119,7 +104,6 @@ async function fetchLink(env: FeedApiEnv, url: string): Promise<FeedPost["link"]
   }
 }
 
-/** 画像が実際に R2 にあるか（アップロード前のキーを保存しない）。 */
 async function mediaExists(env: FeedApiEnv, keys: string[]): Promise<boolean> {
   if (keys.length === 0) return true;
   if (!env.MEDIA) return false;

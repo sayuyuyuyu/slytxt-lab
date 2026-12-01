@@ -1,6 +1,5 @@
 import { escapeHtml } from "../html.ts";
 
-/** ブックマーク認可（開始側と完了側）で共通の結果画面。テーマ・フォント・skip link を本体にそろえる。 */
 export function oauthResultPage(title: string, body: string, status = 200): Response {
   return new Response(
     `<!doctype html>

@@ -1,27 +1,18 @@
-/**
- * 公開直前の入力パネル（#905）。
- *
- * ノート画面には何も出さない。公開したいときだけこのパネルを開き、実値が
- * 入った状態から本人が確認して押す。値の事前入力は panelValues が行う。
- * タグはカンマ区切りにせずチップで扱い、カテゴリは選択制にする。
- * サムネイルはラベルと文字付きの操作で示す（#917）。アイコンだけにしない。
- */
 import { App, Modal } from "obsidian";
 import type { PanelValues } from "./lib/note-properties";
 import { PUBLISH_CATEGORIES, type PublishCategory } from "./lib/slug";
 
 export type PublishPanelOptions = {
-  /** 本文に出てくる画像の参照（出現順、重複なし）。 */
+
   bodyImages: string[];
-  /** 参照を、パネルの中で表示できる URL にする（Vault 内ならローカルの URL）。 */
+
   previewCover: (source: string) => string;
-  /** 端末から画像を選んでアップロードし、公開 URL を返す。失敗したら空文字。 */
+
   uploadCover: () => Promise<string>;
-  /** 入力が確定したときに呼ぶ。 */
+
   submit: (values: PanelValues) => void;
 };
 
-/** 画像の参照から、選択肢に出す名前を探す。 */
 function coverName(source: string): string {
   const name = source.split(/[\\/]/).pop() ?? source;
   return name || source;
@@ -50,7 +41,7 @@ export class PublishPanel extends Modal {
     const { contentEl } = this;
     contentEl.addClass("slytxt-panel");
     contentEl.empty();
-    // モーダルの見出しを入れて、右上の × と本文の位置関係をそろえる。
+
     this.titleEl.setText("公開");
 
     const title = this.field("タイトル", "title");
@@ -74,7 +65,6 @@ export class PublishPanel extends Modal {
       () => (this.values.description = descriptionInput.value)
     );
 
-    // カテゴリは選択制（自由入力にしない）。
     const categoryField = this.field("カテゴリ", "category");
     const category = categoryField.wrap.createEl("select", {
       cls: "dropdown",
@@ -89,7 +79,6 @@ export class PublishPanel extends Modal {
       this.values.category = category.value as PublishCategory;
     });
 
-    // サムネイル: 項目名、いまの状態、プレビュー、選ぶ操作（#917）。
     const cover = this.field("サムネイル", "cover");
     this.coverStateEl = cover.head.createSpan({ cls: "slytxt-panel__cover-state" });
     this.coverEl = cover.wrap.createEl("img", { cls: "slytxt-panel__thumb" });
@@ -120,7 +109,6 @@ export class PublishPanel extends Modal {
       }
     });
 
-    // タグ: 項目名 + チップ + 入力（Enter か入力欄を離れたら確定）。
     const tags = this.field("タグ", "tags");
     this.tagsEl = tags.wrap.createDiv({ cls: "slytxt-panel__tags" });
     this.tagInputEl = tags.wrap.createEl("input", {
@@ -133,10 +121,9 @@ export class PublishPanel extends Modal {
       event.preventDefault();
       this.flushTagInput();
     });
-    // iPhone では Enter での確定が分かりにくい。入力欄を離れた時点でも確定する。
+
     this.tagInputEl.addEventListener("blur", () => this.flushTagInput());
 
-    // 操作は最後に置き、スクロールしても見えるよう下端に貼り付ける。
     const actions = contentEl.createDiv({ cls: "modal-button-container slytxt-panel__actions" });
     const cancel = actions.createEl("button", { text: "キャンセル" });
     cancel.type = "button";
@@ -144,7 +131,7 @@ export class PublishPanel extends Modal {
     const publish = actions.createEl("button", { text: "公開", cls: "mod-cta" });
     publish.type = "button";
     publish.addEventListener("click", () => {
-      // Enter を押していない入力も、公開する前にタグとして取り込む。
+
       this.flushTagInput();
       this.options.submit({ ...this.values, tags: [...this.values.tags] });
       this.close();
@@ -154,7 +141,6 @@ export class PublishPanel extends Modal {
     this.renderTags();
   }
 
-  /** 項目名を付けた入力欄の入れ物。項目名は本人の指示（2026-12-02）で表示する。 */
   private field(label: string, id: string): { wrap: HTMLElement; head: HTMLElement } {
     const wrap = this.contentEl.createDiv({ cls: "slytxt-panel__field" });
     const head = wrap.createDiv({ cls: "slytxt-panel__field-head" });
@@ -167,7 +153,6 @@ export class PublishPanel extends Modal {
     this.contentEl.empty();
   }
 
-  /** 入力欄に残っているタグを取り込んで空にする。 */
   private flushTagInput(): void {
     const raw = this.tagInputEl.value;
     if (!raw.trim()) return;
@@ -208,7 +193,6 @@ export class PublishPanel extends Modal {
     this.renderCoverSelect();
   }
 
-  /** いま選んでいる画像の参照。無ければ空文字。 */
   private coverSource(): string {
     if (this.values.coverMode === "set") return this.values.cover;
     if (this.values.coverMode === "auto") return this.options.bodyImages[0] ?? "";
@@ -221,7 +205,6 @@ export class PublishPanel extends Modal {
     return source ? coverName(source) : "なし（サムネイルを付けない）";
   }
 
-  /** 選択肢は「本文の先頭の画像」「なし」「本文の画像」の順に並べ直す。 */
   private renderCoverSelect(): void {
     const select = this.coverSelectEl;
     select.empty();
@@ -248,7 +231,6 @@ export class PublishPanel extends Modal {
     return index === -1 ? "auto" : `body:${index}`;
   }
 
-  /** 選択肢の値から、カバーの決め方を入れ替える。 */
   private applyCoverChoice(value: string): void {
     if (value === "auto") {
       this.values.coverMode = "auto";

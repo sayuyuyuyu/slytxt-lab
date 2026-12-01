@@ -10,7 +10,6 @@ export type ArticleEntry =
 export type ProjectEntry = CollectionEntry<"projects">;
 export type SiteEntry = ArticleEntry | ProjectEntry;
 
-/** URL segment for each article collection. All live under `articles`. */
 const ARTICLE_BASE: Record<ArticleCollection, string> = {
   tech: "articles/tech",
   misc: "articles/misc",
@@ -43,10 +42,6 @@ export function getEntryDate(entry: SiteEntry): Date {
   return entry.collection === "projects" ? projectDate(entry) : articleDate(entry);
 }
 
-/**
- * 記事と Projects を混ぜて日付の新しい順に並べる。同じ日付はパスで固定する。
- * 区分をまたぐ一覧で、区分の塊ではなく日付を基準にするため（#698）。
- */
 export function sortEntries<T extends SiteEntry>(entries: T[]): T[] {
   return [...entries].sort((a, b) => {
     const diff = getEntryDate(b).getTime() - getEntryDate(a).getTime();
@@ -54,8 +49,6 @@ export function sortEntries<T extends SiteEntry>(entries: T[]): T[] {
   });
 }
 
-
-/** 埋め込みになる単独 URL 行か（裸 URL / autolink / テキストが URL そのもののリンク）。公開側ではプレイヤーやカードに変換されるため、本文テキストとして数えない。 */
 function isEmbedOnlyLine(line: string): boolean {
   const text = line.trim();
   if (/^https?:\/\/\S+$/.test(text)) return true;
@@ -64,7 +57,6 @@ function isEmbedOnlyLine(line: string): boolean {
   return link ? link[1] === link[2] : false;
 }
 
-/** 本文の書き出しから作るプレビュー。先頭3行（埋め込みになる単独 URL 行を除く）をプレーンテキストにし、maxLength 字（既定は90字）で切る。 */
 export function getEntryPreview(entry: SiteEntry, maxLength = 90): string {
   const lines = (entry.body ?? "")
     .trim()
@@ -75,14 +67,12 @@ export function getEntryPreview(entry: SiteEntry, maxLength = 90): string {
   return chars.length > maxLength ? `${chars.slice(0, maxLength).join("")}…` : text;
 }
 
-/** 表示名。タイトルが空のときはプレビュー（本文の書き出し）から作る。 */
 export function getEntryDisplayTitle(entry: SiteEntry): string {
   const title = entry.data.title?.trim();
   if (title) return title;
   return getEntryPreview(entry) || "（無題）";
 }
 
-/** meta / RSS 用の説明文。明示 description が表示名と同一なら使わず、本文プレビュー（200字）も表示名と同一なら undefined を返し、呼び出し側の既定文に落とす。 */
 export function getEntryDescription(entry: SiteEntry): string | undefined {
   const displayTitle = getEntryDisplayTitle(entry);
   const explicit = entry.data.description;
@@ -109,7 +99,6 @@ export function getAdjacentArticles<T extends ArticleEntry>(entries: T[], curren
   };
 }
 
-/** Markdown の記号を落としてプレーンテキストにする。 */
 export function toPlainText(source: string): string {
   return String(source ?? "")
     .split("\n")
@@ -128,7 +117,6 @@ export function toPlainText(source: string): string {
     .trim();
 }
 
-/** X のポスト URL だけの段落（埋め込みになる形）が本文にあるか。widgets.js の読み込み判定に使う。 */
 export function hasXEmbed(body: string | undefined): boolean {
   if (!body) return false;
   const post = /^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/[A-Za-z0-9_]+\/status\/\d+/;

@@ -49,7 +49,6 @@ export async function getProjects(): Promise<ProjectEntry[]> {
   return sortProjects(entries);
 }
 
-/** 記事と Projects をまとめ、日付の新しい順に返す（タグ一覧などの混在一覧用）。 */
 export async function getAllEntries(): Promise<SiteEntry[]> {
   const [articles, projects] = await Promise.all([getAllArticles(), getProjects()]);
   return sortEntries([...articles, ...projects]);

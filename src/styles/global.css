@@ -1,16 +1,5 @@
-/* Tailwind から使うのは preflight（リセット）だけ。ユーティリティは
-   マークアップで使っておらず、自動のコンテンツ走査が本文の単語（hidden、
-   grid 等）を拾って未使用ユーティリティを生成し、本体のクラス名（.container）
-   と衝突していた。source(none) で走査を止め、preflight だけを残す。
-   ユーティリティを追加するときは @source を明示すること。 */
 @import "tailwindcss" source(none);
 
-/* ---------------------------------------------------------------------------
-   Palette: 紺 × ティール × クリーム（#855）。
-   色はここで一度だけ定義し、役割の変数はすべてこの集合から作る
-   （直書きの色を他に残さない）。ライト／ダークとも、文字と背景の
-   コントラストは 4.5:1 以上を満たす組み合わせだけを使う。
-   --------------------------------------------------------------------------- */
 :root {
   --c-navy-900: #1f2d40;
   --c-navy-700: #294273;
@@ -27,7 +16,7 @@
 
 :root {
   color-scheme: dark;
-  /* ダークは紺を下地に、文字はオフホワイト、リンクはシアン。 */
+
   --bg: var(--c-navy-900);
   --bg-soft: color-mix(in srgb, var(--c-navy-900) 82%, var(--c-slate-800));
   --surface: var(--c-slate-800);
@@ -39,7 +28,7 @@
   --accent: var(--c-cyan-400);
   --on-accent: var(--c-navy-900);
   --accent-strong: var(--c-cream-200);
-  /* 装飾の「//」や強調に使う。紺地でコントラストを保つためシアン寄りに混ぜる。 */
+
   --accent-3: color-mix(in srgb, var(--c-indigo-600) 45%, var(--c-cyan-400));
   --accent-5: var(--c-peach-200);
   --accent-warn: color-mix(in srgb, var(--c-cream-200) 88%, var(--c-navy-900));
@@ -47,8 +36,7 @@
   --grid: color-mix(in srgb, var(--c-cyan-400) 6%, transparent);
   --glow: color-mix(in srgb, var(--c-cyan-400) 35%, transparent);
   --shadow: color-mix(in srgb, var(--c-navy-900) 55%, transparent);
-  /* 文字サイズは DADS の Standard スケール（14 / 16 / 18 / 20 / 24 / 28 / 32 / 36px）。
-     本文 16px、付随情報 14px。14px 未満は使わない（#854）。 */
+
   --text-xs: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.125rem;
@@ -57,7 +45,7 @@
   --text-3xl: 1.75rem;
   --text-4xl: 2rem;
   --text-5xl: 2.25rem;
-  /* 余白は DADS の 8px スケール。 */
+
   --space-1: 8px;
   --space-2: 16px;
   --space-3: 24px;
@@ -67,7 +55,7 @@
   --space-7: 64px;
   --content-width: 1040px;
   --article-width: 700px;
-  /* Header bar height including its bottom border. */
+
   --header-height: 65px;
   --font-body:
     "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Hiragino Sans",
@@ -80,7 +68,7 @@
 
 :root.light {
   color-scheme: light;
-  /* ライトはオフホワイトを下地に、文字は紺、リンクは深いティール。 */
+
   --bg: var(--c-white-100);
   --bg-soft: color-mix(in srgb, var(--c-white-100) 88%, var(--c-cream-200));
   --surface: color-mix(in srgb, var(--c-white-100) 92%, var(--c-gray-600));
@@ -144,8 +132,7 @@ a:hover {
   text-shadow: 0 0 14px var(--glow);
 }
 :focus-visible {
-  /* DADS のフォーカス表示に合わせた二重リング（外側テキスト色・内側アクセント）。
-     パレットに黄色が無いため、内側はアクセント（シアン／ティール）で描く。 */
+
   outline: 2px solid var(--text);
   outline-offset: 2px;
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent);
@@ -208,23 +195,17 @@ samp,
   padding: 8px 16px;
   background: var(--surface);
   border: 1px solid var(--accent);
-  /* 普段は画面の外へ逃がす。表示はキーボードで辿ったとき（:focus-visible）だけ。
-     ブラウザがリロード後にフォーカスを戻しても、その復元はキーボード操作ではない
-     ため、ここで出てこない（#883）。 */
+
   transform: translateY(-180%);
 }
 .skip-link:focus {
   transform: translateY(0);
 }
-/* JS があるときは、直前の操作がキーボードのときだけ出す。ブラウザがリロード後に
-   フォーカスを戻しても、その復元はキーボード操作ではないので出てこない（#883）。 */
+
 html[data-input="pointer"] .skip-link:focus {
   transform: translateY(-180%);
 }
 
-/* ---------------------------------------------------------------------------
-   Header and navigation
-   --------------------------------------------------------------------------- */
 .site-header {
   position: sticky;
   top: 0;
@@ -237,13 +218,13 @@ html[data-input="pointer"] .skip-link:focus {
 }
 .site-header[data-hidden="true"] {
   transform: translateY(-100%);
-  /* 隠し終わってから visibility を切り替え、中のリンクとボタンをフォーカス不可にする。 */
+
   visibility: hidden;
   transition:
     transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     visibility 0s linear 0.3s;
 }
-/* アイコンは線の太さと大きさを揃えた SVG。文字と同じ高さに置く。 */
+
 .icon {
   width: 1em;
   height: 1em;
@@ -319,8 +300,7 @@ html[data-input="pointer"] .skip-link:focus {
   font-size: var(--text-lg);
   line-height: 1;
 }
-/* 月と太陽は1つだけ出す。後段の .theme-toggle__icon（display: inline-block）に
-   負けないよう、html 付きの詳細度で指定する。 */
+
 html:not(.light) .theme-toggle__icon--sun,
 html.light .theme-toggle__icon--moon {
   display: none;
@@ -398,15 +378,12 @@ html.light .theme-toggle__icon--sun {
   color: var(--accent-strong);
 }
 
-/* PC 幅ではハンバーガーをやめ、主要ナビをヘッダーに並べる（#853）。
-   子区分（Articles のカテゴリ）はホバー／フォーカスで出す。 */
 @media (max-width: 899px) {
-  /* 全体の [hidden] は !important なので、ここでも !important で上書きする。
-     JS の状態に関係なく、モバイルではハンバーガーを必ず出す。 */
+
   .menu-button[hidden] {
     display: inline-flex !important;
   }
-  /* モバイルは子項目を常に並べるので、開閉の矢印は出さない。 */
+
   .site-menu__toggle {
     display: none;
   }
@@ -427,12 +404,11 @@ html.light .theme-toggle__icon--sun {
   }
   .site-menu {
     order: 2;
-    /* サイト名とナビの間に細い区切りを入れて、別のものだと分かるようにする。 */
+
     padding-left: 20px;
     border-left: 1px solid var(--border);
   }
-  /* 全体の [hidden] は !important。PC 幅ではナビを常に出す（JS の有無に
-     依存しない）。 */
+
   .site-menu,
   .site-menu[hidden] {
     position: static;
@@ -449,7 +425,7 @@ html.light .theme-toggle__icon--sun {
     padding: 0;
     display: flex;
     align-items: center;
-    /* 間隔は全項目で同じにする。詰まって見えないよう、余白ぶんを足して広げる。 */
+
     gap: 6px;
   }
   .site-menu__group {
@@ -486,8 +462,7 @@ html.light .theme-toggle__icon--sun {
   }
   .site-menu > nav > .site-menu__group > ul > li {
     position: relative;
-    /* ホバー中に下のメニューへポインタを移すとき、間の余白で閉じないよう
-       当たり判定だけ下へ伸ばす（見た目の高さは変えない）。 */
+
     padding-bottom: 12px;
     margin-bottom: -12px;
   }
@@ -499,7 +474,7 @@ html.light .theme-toggle__icon--sun {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    /* 矢印の分だけ項目が広がらないよう、右の余白に重ねる。 */
+
     width: 18px;
     height: 32px;
     margin: 0 -4px 0 -8px;
@@ -545,7 +520,7 @@ html.light .theme-toggle__icon--sun {
     padding: 6px 8px;
     color: var(--text-muted);
   }
-  /* ホバーと、開いたまま固定したとき（キーボードで辿ったときも JS が固定する）。 */
+
   .site-menu li:hover > ul.site-menu__sub,
   .site-menu li[data-pinned="true"] > ul.site-menu__sub {
     display: block;
@@ -646,14 +621,11 @@ html.light .theme-toggle__icon--sun {
   color: var(--on-accent);
 }
 
-/* ---------------------------------------------------------------------------
-   Lists and cards
-   --------------------------------------------------------------------------- */
 .page-header {
   padding-block: var(--space-6) var(--space-3);
 }
 .page-title {
-  /* DADS の Std-32〜Std-36。画面幅で 28〜36px。 */
+
   font-size: clamp(var(--text-3xl), 4.4vw, var(--text-5xl));
 }
 .page-lead {
@@ -669,7 +641,7 @@ html.light .theme-toggle__icon--sun {
 .listing {
   padding-block: 0 var(--space-7);
 }
-/* 一覧のタグ絞り込み（#881）。タグ専用ページの代わりに一覧の上部へ置く。 */
+
 .tag-filter {
   display: flex;
   flex-wrap: wrap;
@@ -763,8 +735,7 @@ html.light .theme-toggle__icon--sun {
 .project-card__title a:hover {
   text-decoration: underline;
 }
-/* カードのどこを押しても詳細へ（stretched link）。タイトルのリンクを ::after で
-   カード全体に広げ、カード内のタグなど別のリンクはその上に置く（#879 #929）。 */
+
 .entry-card__title a::after,
 .project-card__title a::after {
   content: "";
@@ -901,10 +872,6 @@ html.light .theme-toggle__icon--sun {
   padding-inline: 0;
 }
 
-/* ---------------------------------------------------------------------------
-   Short feed (/feed/)。一覧の中身は Pages Functions が差し込む
-   （src/lib/feed/render.ts のクラス名と対応）。
-   --------------------------------------------------------------------------- */
 .feed-list {
   list-style: none;
   margin: 0;
@@ -914,7 +881,7 @@ html.light .theme-toggle__icon--sun {
   gap: 12px;
   align-items: start;
 }
-/* トップは最新3件だけなので、空の列を残さず幅いっぱいに並べる。 */
+
 .feed--home .feed-list {
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
@@ -1027,9 +994,6 @@ html.light .theme-toggle__icon--sun {
   margin-top: 28px;
 }
 
-/* ---------------------------------------------------------------------------
-   Article and project reading views
-   --------------------------------------------------------------------------- */
 .article-hero {
   padding-block: 48px 24px;
 }
@@ -1078,7 +1042,7 @@ html.light .theme-toggle__icon--sun {
 }
 .article-body h2 {
   position: relative;
-  /* DADS の見出し前の余白は 40px、見出しと本文の間は 24px が基本。 */
+
   margin-top: var(--space-5);
   padding-left: 0.7em;
   font: 500 var(--text-2xl)/1.5 var(--font-heading);
@@ -1133,7 +1097,7 @@ html.light .theme-toggle__icon--sun {
   line-height: 1.7;
   overflow-wrap: normal;
 }
-/* Dark tokens are the default; the light theme opts back into the light set. */
+
 .astro-code,
 .astro-code span {
   color: var(--shiki-dark) !important;
@@ -1179,7 +1143,7 @@ html.light .theme-toggle__icon--sun {
   border: 0;
   border-top: 1px dashed var(--border-strong);
 }
-/* 見出し画像（frontmatter の cover） */
+
 .article-cover {
   display: block;
   width: 100%;
@@ -1189,7 +1153,7 @@ html.light .theme-toggle__icon--sun {
   border: 1px solid var(--border);
   border-radius: 12px;
 }
-/* 画像とキャプション（rehype-figure が生成する） */
+
 .article-body figure {
   margin-inline: 0;
 }
@@ -1203,7 +1167,7 @@ html.light .theme-toggle__icon--sun {
   font-size: 0.875rem;
   line-height: 1.7;
 }
-/* 埋め込み（URL だけの段落から remark-embed が生成する） */
+
 .article-body .embed {
   margin-block: 28px;
 }
@@ -1296,7 +1260,7 @@ html.light .theme-toggle__icon--sun {
   font-size: 0.875rem;
   color: var(--text-muted);
 }
-/* ヘッダーが隠れている間は、従来どおり画面の上端寄りに止める。 */
+
 body:has(.site-header[data-hidden="true"]) .toc {
   top: 24px;
   max-height: calc(100svh - 48px);
@@ -1374,9 +1338,6 @@ html.js .adult-gate[data-locked="true"] {
   display: block;
 }
 
-/* ---------------------------------------------------------------------------
-   Search
-   --------------------------------------------------------------------------- */
 .search-box {
   --pagefind-ui-primary: var(--accent);
   --pagefind-ui-text: var(--text);
@@ -1412,7 +1373,6 @@ html.js .adult-gate[data-locked="true"] {
   font-size: var(--text-lg);
 }
 
-/* 検索パネル。ヘッダーのすぐ下に、ヘッダーと同じ幅で開く。 */
 .search-panel {
   position: absolute;
   inset: 100% 0 auto;
@@ -1444,9 +1404,6 @@ html.js .adult-gate[data-locked="true"] {
   color: var(--text-muted);
 }
 
-/* ---------------------------------------------------------------------------
-   Footer status bar
-   --------------------------------------------------------------------------- */
 .site-footer {
   position: relative;
   border-top: 1px solid var(--border);
@@ -1507,9 +1464,6 @@ html.js .adult-gate[data-locked="true"] {
   border: 0;
 }
 
-/* ---------------------------------------------------------------------------
-   Motion
-   --------------------------------------------------------------------------- */
 html {
   scroll-behavior: smooth;
 }
@@ -1545,8 +1499,6 @@ html.js [data-motion].is-shown {
   }
 }
 
-/* ページ遷移: 対応ブラウザではクロスフェード＋わずかな縦移動にする。
-   非対応ブラウザでは通常の遷移のまま（何も壊れない）。 */
 @view-transition {
   navigation: auto;
 }
@@ -1612,7 +1564,7 @@ html.js [data-motion].is-shown {
 html:not(.light) .theme-toggle__icon {
   transform: rotate(-180deg);
 }
-/* Animate colours only during a theme swap. */
+
 html.theme-switching,
 html.theme-switching *,
 html.theme-switching *::before,
@@ -1698,10 +1650,6 @@ html.theme-switching *::after {
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Easter egg: the Konami cat. Runs once across the bottom of the screen
-   while the page glitches for a moment, then everything is back to normal.
-   --------------------------------------------------------------------------- */
 .konami-cat {
   position: fixed;
   left: 0;
@@ -1779,7 +1727,6 @@ html.konami-on .site-main {
   }
 }
 
-/* 印刷時は画面用の装飾を落とし、白背景・濃い文字色で本文が読める形にする。 */
 @media print {
   :root,
   :root.light {

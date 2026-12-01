@@ -35,7 +35,6 @@ type RawMedia = {
   variants?: { bit_rate?: number; content_type?: string; url?: string }[];
 };
 
-/** X API のメディアを、保存と表示に使う形へ寄せる。 */
 function toMedia(raw: RawMedia): BookmarkMedia | null {
   if (raw.type === "photo") {
     if (!raw.url) return null;
@@ -48,7 +47,7 @@ function toMedia(raw: RawMedia): BookmarkMedia | null {
     };
   }
   if (raw.type === "video" || raw.type === "animated_gif") {
-    // 再生に使える一番高ビットレートの mp4 を選ぶ。
+
     const mp4 = (raw.variants ?? [])
       .filter((variant) => variant.content_type === "video/mp4" && variant.url)
       .sort((a, b) => (b.bit_rate ?? 0) - (a.bit_rate ?? 0))[0];
@@ -80,11 +79,11 @@ export type XClientOptions = {
 };
 
 export type XClient = {
-  /** 現在の access token。期限切れなら更新する。 */
+
   accessToken(): Promise<string>;
-  /** 先頭から最大 max 件のブックマーク。 */
+
   bookmarks(max: number): Promise<BookmarkPost[]>;
-  /** 投稿者を引く。未知の ID だけ渡す。 */
+
   authors(ids: string[]): Promise<BookmarkAuthor[]>;
 };
 
@@ -150,7 +149,7 @@ export function createXClient(store: KeyValueStore, options: XClientOptions): XC
       await store.put(TOKEN_KEY, JSON.stringify(next));
       return next.accessToken;
     } catch (error) {
-      // 同時に走った別の実行が先に更新した場合は、その結果を使う。
+
       const latest = await readTokens(store);
       if (
         latest &&
@@ -183,9 +182,9 @@ export function createXClient(store: KeyValueStore, options: XClientOptions): XC
 
       const posts: BookmarkPost[] = [];
       let paginationToken: string | undefined;
-      // 1リクエストは最大100件。next_token を辿って max 件まで集める（暴走防止に10ページまで）。
+
       for (let page = 0; page < 10 && posts.length < max; page += 1) {
-        // max_results は5件未満を指定できないため、端数は多めに取って最後に切り詰める。
+
         const params = new URLSearchParams({
           max_results: String(Math.min(100, Math.max(max - posts.length, 5))),
           "tweet.fields": "created_at,author_id,note_tweet,attachments",

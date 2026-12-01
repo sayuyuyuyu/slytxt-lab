@@ -20,7 +20,6 @@ export const categoryLabels = {
   about: "About"
 } as const;
 
-/** Where each collection lives in the URL space. */
 export const categoryPaths = {
   tech: "/articles/tech/",
   misc: "/articles/misc/",
@@ -30,7 +29,6 @@ export const categoryPaths = {
   projects: "/projects/"
 } as const;
 
-/** Empty-state headings: one pattern, "No <collection> yet", kept distinct from the 404 heading "Not found". */
 export const emptyStateTitles = {
   articles: "No articles yet",
   projects: "No projects yet"
@@ -70,14 +68,12 @@ export const articleSections: Record<"tech" | "misc" | "comic" | "game" | "anime
   }
 };
 
-/** The index page that gathers every category. */
 export const articlesIndex: ArticleSection = {
   title: "Articles",
   description: "技術と漫画、ゲーム、アニメ、それ以外の記事。",
   emptyTitle: emptyStateTitles.articles,
 };
 
-/** Descriptions for the pages outside the article sections, shared by each page. */
 export const pageDescriptions = {
   about: "しらゆ（slytxt）のプロフィール。",
   projects: "しらゆがつくっているものと、いまの進み具合。",
@@ -94,8 +90,6 @@ export const projectStatusLabels = {
 
 export type NavItem = { href: string; label: string; children?: NavItem[] };
 
-// The menu is a small tree: Articles holds its collections, and the rest
-// sit beside it. Lists of writing come first, then the ways to browse them.
 export const navGroups: { label: string; items: NavItem[] }[] = [
   {
     label: "writing",

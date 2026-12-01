@@ -1,17 +1,3 @@
-/**
- * 公開メディアの配信 Worker（media.slytxt.dev）。
- *
- * Obsidian プラグインと短文フィードが Cloudflare R2 バケット
- * slytxt-writer-media の `pub/` プレフィックスへ置いた画像だけを返す。
- * `pub/` 以外のキー（writer 時代の `draft/` など）はこの Worker からは
- * 一切見えない。バケット自体は非公開で、公開境界はこの Worker の
- * プレフィックス判定が担う。
- *
- * 配信（GET / HEAD）のほかに、Obsidian プラグインからのカバー画像の
- * アップロード（PUT /<キー>）を受ける。secret の UPLOAD_TOKEN と対になる
- * Bearer トークンが必須で、キーの形・形式・大きさは配信側と同じ規則で縛る。
- * トークン未設定のときアップロードは無効（503）。
- */
 const PUBLIC_PREFIX = "pub/";
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
@@ -39,7 +25,6 @@ function jsonError(status, message) {
   });
 }
 
-/** カバー画像のアップロード（PUT /<キー>）。成功時は公開 URL を返す。 */
 async function handleUpload(request, env, name) {
   const token = env.UPLOAD_TOKEN;
   if (!token) return jsonError(503, "アップロードは有効になっていません。");
@@ -73,7 +58,7 @@ export default {
     try {
       name = decodeURIComponent(url.pathname.replace(/^\//, ""));
     } catch {
-      // Invalid percent-encoding is just another malformed key.
+
       return notFound();
     }
     if (request.method === "PUT") {
@@ -98,9 +83,7 @@ export default {
     const headers = {
       "content-type":
         object.httpMetadata?.contentType ?? CONTENT_TYPES.get(ext) ?? "application/octet-stream",
-      // 公開 URL は内容ハッシュで一意なので、ブラウザには長く持たせてよい。
-      // ただし R2 の pub/ を消しても CDN のエッジに残ると削除が反映されない
-      // ため、エッジ側（s-maxage）の寿命だけ短くして数分で消えるようにする。
+
       "cache-control": "public, max-age=31536000, s-maxage=300, immutable",
       etag: object.httpEtag
     };

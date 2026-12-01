@@ -17,7 +17,6 @@ function urlNode(site: URL, path: string, lastmod?: Date): string {
   return `<url><loc>${escapeXml(loc)}</loc>${lastmod ? `<lastmod>${lastmod.toISOString()}</lastmod>` : ""}</url>`;
 }
 
-/** 一覧に載るエントリの最新日。中身が入れ替われば変わるので lastmod に使う。 */
 function latestDate(entries: SiteEntry[]): Date | undefined {
   let latest: Date | undefined;
   for (const entry of entries) {
@@ -27,7 +26,6 @@ function latestDate(entries: SiteEntry[]): Date | undefined {
   return latest;
 }
 
-/** ページ送り（2ページ目以降）の URL と、そのページに載るエントリの最新日。 */
 function pagedUrls(entries: SiteEntry[], basePath: string) {
   return Array.from(
     { length: Math.max(0, pageCount(entries.length) - 1) },
@@ -52,9 +50,7 @@ export async function GET(context: APIContext) {
     entries: perCategory[index]
   }));
   const allLatest = latestDate(entries);
-  // トップはサイト全体、各一覧はその一覧に載るエントリの最新日。
-  // About だけは本文がページファイル内の静的な文章で、更新日を持たないため
-  // lastmod を付けない。
+
   const staticUrls: { path: string; lastmod?: Date }[] = [
     { path: "/", lastmod: allLatest },
     ...(articles.length > 0 ? [{ path: "/articles/", lastmod: latestDate(articles) }] : []),
@@ -63,8 +59,7 @@ export async function GET(context: APIContext) {
         ? [{ path: `/articles/${collection}/`, lastmod: latestDate(list) }]
         : []
     ),
-    // /feed/ の中身は D1 からリクエスト時に読むので、ビルド時には最終更新日を
-    // 知る手立てが無い。lastmod は付けない（About と同じ扱い）。
+
     { path: "/feed/" },
     ...(projects.length > 0 ? [{ path: "/projects/", lastmod: latestDate(projects) }] : []),
     { path: "/about/" }

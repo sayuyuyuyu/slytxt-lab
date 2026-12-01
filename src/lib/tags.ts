@@ -8,9 +8,6 @@ export type TaggedEntry =
   | CollectionEntry<"anime">
   | CollectionEntry<"projects">;
 
-// Symbols that would otherwise be dropped are spelled out (common tech
-// names) or escaped by code point, so distinct tags never share a slug:
-// "C++" -> "cplusplus", "C#" -> "csharp", ".NET" -> "dotnet", "!!!" -> "~21~~21~~21~".
 const symbolNames = new Map([
   ["+", "plus"],
   ["#", "sharp"],
@@ -29,7 +26,7 @@ export function slugifyTag(tag: string): string {
     } else if (symbolNames.has(char)) {
       slug += symbolNames.get(char);
     } else if (char === ".") {
-      // Only a leading dot carries meaning (".NET"); inner dots stay dropped ("Node.js" -> "nodejs").
+
       if (slug === "") slug += "dot";
     } else {
       slug += `~${char.codePointAt(0)?.toString(16)}~`;
@@ -38,17 +35,11 @@ export function slugifyTag(tag: string): string {
   return slug;
 }
 
-/**
- * タグで絞り込んだ一覧の URL（#881）。タグ専用ページは廃止し、一覧の
- * `?tag=` に寄せる。
- */
 export function tagFilterPath(basePath: string, tag: string): string {
   const base = basePath.endsWith("/") ? basePath : `${basePath}/`;
   return `${base}?tag=${encodeURIComponent(slugifyTag(tag))}`;
 }
 
-
-/** タグごとの件数（多い順、同数は名前順）。一覧の絞り込みに出す（#881）。 */
 export function tagCounts(entries: TaggedEntry[]): { slug: string; label: string; count: number }[] {
   const counts = new Map<string, { slug: string; label: string; count: number }>();
   for (const entry of entries) {

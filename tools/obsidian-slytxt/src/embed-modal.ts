@@ -1,6 +1,5 @@
 import { App, Modal, Setting } from "obsidian";
 
-/** 埋め込み URL の入力モーダル。URL 1つを受け取り、呼び出し側がカーソル位置へ挿入する。 */
 export class EmbedModal extends Modal {
   private url = "";
   private readonly onSubmit: (url: string) => void;
