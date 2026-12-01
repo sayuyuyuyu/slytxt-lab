@@ -17,7 +17,7 @@ import {
 import { escapeHtml } from "../src/lib/html.ts";
 import { beforeFromRequest, feedHref, handleFeedPage, handleHomeFeed } from "../src/lib/feed/page.ts";
 
-/** SQL とバインド値を記録し、用意した行を返すだけの D1 代用。 */
+
 function fakeDb(rows = []) {
   const calls = [];
   return {
@@ -136,7 +136,7 @@ test("feed: limit を超えたら最後の投稿の時刻と ID を次ページ�
 });
 
 test("feed: 同時刻の投稿がページ境界に来ても、次ページで漏れない", async () => {
-  // 3件が同じ created_at。2件目までを1ページ目として返す。
+
   const same = "2026-11-16T10:00:00.000Z";
   const rows = [
     row({ id: "a", created_at: same }),
@@ -150,7 +150,7 @@ test("feed: 同時刻の投稿がページ境界に来ても、次ページで�
   );
   assert.equal(first.nextBefore, `${same}~b`);
 
-  // カーソルをそのまま次のページに渡すと、残りの c が返る。
+
   const cursor = decodeFeedCursor(first.nextBefore);
   assert.ok(cursor);
   const secondDb = fakeDb(rows.filter((item) => item.id === "c"));
@@ -230,7 +230,7 @@ test("feed: リンクカードになった URL は本文に出さない", () => 
       link: { url: "https://example.com/", title: "Example", site: "example.com" }
     }
   ]);
-  // カードの href として1回だけ現れる。本文側のリンクにはならない。
+
   assert.equal(html.split('href="https://example.com/"').length - 1, 1);
   assert.ok(html.includes("おすすめ"));
   assert.ok(html.includes("見てね"));
@@ -247,7 +247,7 @@ test("feed: リンクカードになった URL は本文に出さない", () => 
   assert.ok(onlyUrl.includes('class="feed-card"'));
   assert.ok(!onlyUrl.includes("<p>https://example.com/</p>"));
 
-  // カードが無い投稿では URL は従来どおり本文に残る。
+
   const noCard = renderFeedItems([
     {
       id: "3",
@@ -293,7 +293,7 @@ test("feed: before はカーソルだけを受け付け、URL を組み立てる
     before: "2026-11-16T10:00:00.000Z",
     beforeId: "01JC0000000000000000000001"
   });
-  // 時刻だけの古い形も受け付ける。
+
   assert.deepEqual(
     beforeFromRequest(new Request("https://slytxt.dev/feed/?before=2026-11-16T10:00:00.000Z")),
     { before: "2026-11-16T10:00:00.000Z", beforeId: null }
@@ -304,7 +304,7 @@ test("feed: before はカーソルだけを受け付け、URL を組み立てる
   });
   const bad = beforeFromRequest(new Request("https://slytxt.dev/feed/?before=yesterday"));
   assert.ok("error" in bad);
-  // ID の形が違うカーソルも弾く。
+
   assert.ok(
     "error" in
       beforeFromRequest(new Request("https://slytxt.dev/feed/?before=2026-11-16T10:00:00.000Z~!"))
@@ -315,7 +315,7 @@ test("feed: before はカーソルだけを受け付け、URL を組み立てる
   );
 });
 
-/** Pages Functions の context 代用。ASSETS は雛形の HTML を返す。 */
+
 function fakeContext({
   db,
   shell,
@@ -329,7 +329,7 @@ function fakeContext({
       ASSETS: {
         async fetch(input) {
           if (!shell) return new Response("not found", { status: 404 });
-          // ASSETS には絶対 URL を渡す約束（相対パスは Pages 側で Invalid URL になる）。
+
           assert.equal(new URL(String(input)).pathname, shellPath);
           return new Response(shell, { status: 200 });
         }

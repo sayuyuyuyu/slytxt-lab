@@ -30,16 +30,16 @@ test("figure: 空白テキストに囲まれていても変換する", () => {
 });
 
 test("figure: 対象でないものは触らない", () => {
-  // title が無い
+
   assert.equal(figureFromParagraph(p([img({ src: "/a.png", alt: "x" })])), null);
-  // 文中の画像（テキストと混在）
+
   assert.equal(
     figureFromParagraph(
       p([{ type: "text", value: "前 " }, img({ src: "/a.png", alt: "", title: "t" })])
     ),
     null
   );
-  // 段落でない
+
   assert.equal(
     figureFromParagraph({ type: "element", tagName: "div", properties: {}, children: [] }),
     null

@@ -12,7 +12,7 @@ import {
 } from "../src/lib/feed/compose.ts";
 import { handleFeedApi, writeAllowed } from "../src/lib/feed/api.ts";
 
-/* ---- 組み立て・検証 ---- */
+
 
 test("compose: ID は時刻順に並ぶ26文字", () => {
   const early = feedPostId(Date.parse("2026-11-16T09:00:00.000Z"), () => 0);
@@ -117,7 +117,7 @@ test("compose: 本文と画像の検証", () => {
   );
 });
 
-/* ---- Worker のハンドラ ---- */
+
 
 function fakeDb(rows = []) {
   const calls = [];
