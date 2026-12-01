@@ -25,24 +25,53 @@ function jsComments(text) {
     true,
     ts.ScriptKind.TS,
   );
-  const seen = new Set();
+  const literals = [];
   const found = [];
   const add = (start, end, kind) => {
-    const key = `${start}:${end}`;
-    if (seen.has(key)) return;
-    seen.add(key);
+    if (found.some((item) => item.start === start)) return;
     found.push({ start, end, kind });
   };
   const walk = (node) => {
+    const isLiteral =
+      ts.isStringLiteral(node) ||
+      ts.isNoSubstitutionTemplateLiteral(node) ||
+      ts.isTemplateHead(node) ||
+      ts.isTemplateMiddle(node) ||
+      ts.isTemplateTail(node) ||
+      node.kind === ts.SyntaxKind.RegularExpressionLiteral;
+    if (isLiteral) literals.push({ start: node.getStart(sourceFile), end: node.end });
     for (const range of ts.getLeadingCommentRanges(text, node.pos) ?? []) {
-      add(range.pos, range.end, range.kind === ts.SyntaxKind.SingleLineCommentTrivia ? "line" : "block");
+      add(
+        range.pos,
+        range.end,
+        range.kind === ts.SyntaxKind.SingleLineCommentTrivia ? "line" : "block",
+      );
     }
     for (const range of ts.getTrailingCommentRanges(text, node.end) ?? []) {
-      add(range.pos, range.end, range.kind === ts.SyntaxKind.SingleLineCommentTrivia ? "line" : "block");
+      add(
+        range.pos,
+        range.end,
+        range.kind === ts.SyntaxKind.SingleLineCommentTrivia ? "line" : "block",
+      );
     }
     ts.forEachChild(node, walk);
   };
   walk(sourceFile);
+
+  const insideLiteral = (pos) =>
+    literals.some((literal) => pos >= literal.start && pos < literal.end);
+
+  for (const match of text.matchAll(/\/\*[\s\S]*?\*\//g)) {
+    const start = match.index ?? 0;
+    if (insideLiteral(start)) continue;
+    add(start, start + match[0].length, "block");
+  }
+  for (const match of text.matchAll(/\/\/[^\n]*/g)) {
+    const start = match.index ?? 0;
+    if (insideLiteral(start)) continue;
+    if (found.some((item) => start >= item.start && start < item.end)) continue;
+    add(start, start + match[0].length, "line");
+  }
   found.sort((a, b) => a.start - b.start);
   return found;
 }
@@ -284,8 +313,20 @@ function scannerFor(file) {
 }
 
 function stripComments(text, comments) {
+  const lines = [];
+  for (const comment of [...comments].sort((a, b) => b.start - a.start)) {
+    const before = text.slice(text.lastIndexOf("\n", comment.start - 1) + 1, comment.start);
+    const after = text.slice(comment.end, text.indexOf("\n", comment.end) === -1 ? text.length : text.indexOf("\n", comment.end));
+    if (before.trim() === "" && after.trim() === "") {
+      const lineStart = text.lastIndexOf("\n", comment.start - 1) + 1;
+      const lineEnd = text.indexOf("\n", comment.end);
+      lines.push({ start: lineStart, end: lineEnd === -1 ? text.length : lineEnd + 1, kind: comment.kind });
+      continue;
+    }
+    lines.push({ start: comment.start, end: comment.end, kind: comment.kind });
+  }
   let result = text;
-  for (const { start, end, kind } of [...comments].sort((a, b) => b.start - a.start)) {
+  for (const { start, end, kind } of lines) {
     const replacement = kind === "block" ? " " : "";
     result = result.slice(0, start) + replacement + result.slice(end);
   }
