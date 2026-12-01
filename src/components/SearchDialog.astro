@@ -8,7 +8,7 @@
  */
 ---
 
-<div class="search-panel" data-search-overlay hidden>
+<div class="search-panel" id="search-panel" role="dialog" aria-label="Search" data-search-overlay hidden>
   <div class="search-panel__inner">
     <div id="search" class="search-box"></div>
   </div>
@@ -21,6 +21,13 @@
       if (!panel) return;
 
       const triggers = () => Array.from(document.querySelectorAll("[data-search-open]"));
+
+      // 開いているかどうかをボタン側にも伝える（aria-haspopup だけでは状態が分からない）。
+      const setExpanded = (expanded) => {
+        for (const trigger of triggers()) {
+          trigger.setAttribute("aria-expanded", String(expanded));
+        }
+      };
       let loaded = false;
       let loading = null;
       let openedFrom = null;
@@ -88,17 +95,20 @@
       const open = async (from) => {
         openedFrom = from ?? document.activeElement;
         panel.hidden = false;
+        setExpanded(true);
         try {
           await load();
           focusInput();
         } catch {
           panel.hidden = true;
+          setExpanded(false);
         }
       };
 
       const close = () => {
         if (panel.hidden) return;
         panel.hidden = true;
+        setExpanded(false);
         const target = openedFrom;
         openedFrom = null;
         if (target instanceof HTMLElement && document.contains(target)) target.focus();

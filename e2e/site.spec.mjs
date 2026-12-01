@@ -160,8 +160,13 @@ test("site: ヘッダーの検索はページ遷移なしで開き、Esc で閉�
   await expect(dialog).toBeHidden();
 
   const open = page.locator("[data-search-open]").first();
+  await expect(open).toHaveAttribute("aria-expanded", "false");
   await open.click();
   await expect(dialog).toBeVisible();
+  await expect(open).toHaveAttribute("aria-expanded", "true");
+  await expect(open).toHaveAttribute("aria-controls", "search-panel");
+  await expect(dialog).toHaveAttribute("role", "dialog");
+  await expect(dialog).toHaveAttribute("aria-label", "Search");
 
   // 開いたら入力にフォーカスが移り、その場で結果が出る。
   const input = dialog.locator(".pagefind-ui__search-input");
@@ -172,6 +177,7 @@ test("site: ヘッダーの検索はページ遷移なしで開き、Esc で閉�
   // Esc で閉じて、開いたボタンへフォーカスが戻る。
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+  await expect(open).toHaveAttribute("aria-expanded", "false");
   await expect(open).toBeFocused();
 });
 
@@ -260,9 +266,13 @@ test("site: タグ専用ページは廃止されている", async ({ page }) => 
 test("site: 404 の検索ボタンからも検索を開ける", async ({ page }) => {
   await page.goto(`${SITE_URL}/404.html`);
   const dialog = page.locator("[data-search-overlay]");
-  await page.locator("[data-search-open]").last().click();
+  const trigger = page.locator("[data-search-open]").last();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await trigger.click();
   await expect(dialog).toBeVisible();
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await expect(dialog.locator(".pagefind-ui__search-input")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
 });
