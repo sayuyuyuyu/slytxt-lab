@@ -264,9 +264,9 @@ html[data-input="pointer"] .skip-link:focus {
   align-items: center;
   gap: 10px;
   min-width: 0;
-  font-size: var(--text-base);
+  font-size: 1.125rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   text-decoration: none;
 }
 .brand__name {
@@ -418,7 +418,7 @@ html.light .theme-toggle__icon--sun {
     display: none;
   }
   .site-header__inner {
-    gap: 24px;
+    gap: 16px;
     justify-content: flex-start;
   }
   .site-header__actions {
@@ -427,6 +427,9 @@ html.light .theme-toggle__icon--sun {
   }
   .site-menu {
     order: 2;
+    /* サイト名とナビの間に細い区切りを入れて、別のものだと分かるようにする。 */
+    padding-left: 20px;
+    border-left: 1px solid var(--border);
   }
   /* 全体の [hidden] は !important。PC 幅ではナビを常に出す（JS の有無に
      依存しない）。 */
@@ -446,8 +449,8 @@ html.light .theme-toggle__icon--sun {
     padding: 0;
     display: flex;
     align-items: center;
-    /* 項目の間隔をそろえる。グループの境目だけ広いと並びが崩れて見える。 */
-    gap: 2px;
+    /* 間隔は全項目で同じにする。詰まって見えないよう、余白ぶんを足して広げる。 */
+    gap: 6px;
   }
   .site-menu__group {
     display: flex;
@@ -465,13 +468,17 @@ html.light .theme-toggle__icon--sun {
   .site-menu ul {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 6px;
   }
   .site-menu a {
-    padding: 6px 8px;
+    padding: 8px 10px;
     border: 0;
+    color: var(--text-muted);
     font-size: 0.875rem;
     white-space: nowrap;
+  }
+  .site-menu a:hover {
+    color: var(--text);
   }
   .site-menu a::before,
   .site-menu a:hover::before {
