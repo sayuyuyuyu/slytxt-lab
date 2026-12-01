@@ -112,14 +112,17 @@ export class PublishPanel extends Modal {
     this.tagInputEl.addEventListener("keydown", (event) => {
       if (event.key !== "Enter") return;
       event.preventDefault();
-      this.addTag(this.tagInputEl.value);
-      this.tagInputEl.value = "";
+      this.flushTagInput();
     });
+    // iPhone では Enter での確定が分かりにくい。入力欄を離れた時点でも確定する。
+    this.tagInputEl.addEventListener("blur", () => this.flushTagInput());
 
     const actions = contentEl.createDiv({ cls: "modal-button-container" });
     const publish = actions.createEl("button", { text: "公開", cls: "mod-cta" });
     publish.type = "button";
     publish.addEventListener("click", () => {
+      // Enter を押していない入力も、公開する前にタグとして取り込む。
+      this.flushTagInput();
       this.options.submit({ ...this.values, tags: [...this.values.tags] });
       this.close();
     });
@@ -133,6 +136,14 @@ export class PublishPanel extends Modal {
 
   onClose(): void {
     this.contentEl.empty();
+  }
+
+  /** 入力欄に残っているタグを取り込んで空にする。 */
+  private flushTagInput(): void {
+    const raw = this.tagInputEl.value;
+    if (!raw.trim()) return;
+    this.addTag(raw);
+    this.tagInputEl.value = "";
   }
 
   private addTag(raw: string): void {
