@@ -69,6 +69,14 @@ test("compose: OGP を読み、相対 URL を解決し、実体参照を戻す",
   });
 });
 
+test("compose: 数値参照も文字に戻す（埋め込みカードと同じ結果にする）", () => {
+  const html = `<html><head>
+    <meta property="og:title" content="&#169; 2026 &#x2014; 表題" />
+    <meta property="og:description" content="説明" />
+  </head></html>`;
+  assert.equal(parseOgp(html, "https://example.com/a").title, "© 2026 — 表題");
+});
+
 test("compose: OGP が無ければ title / description で代替し、site はホスト名", () => {
   const html = `<html><head><title>ページ題名</title>
     <meta name="description" content="要約です" /></head></html>`;

@@ -97,6 +97,10 @@ function decodeEntities(value: string): string {
     .replace(/&apos;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
+    // 数値参照はサイト側の埋め込みカード（remark-embed）も戻している。
+    // 片方だけ戻さないと、同じ OGP でも表示が経路で変わる。
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
     .replace(/&amp;/g, "&");
 }
 

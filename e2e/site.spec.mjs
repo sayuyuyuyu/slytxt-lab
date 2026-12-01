@@ -276,11 +276,13 @@ test("site: 記事一覧のタグで絞り込め、URL に残る", async ({ page
   // 全部のカードには付いていないタグを選ぶ（絞り込みが効くことを見る）。
   const cardTags = await cards.evaluateAll((els) => els.map((el) => (el.dataset.tags ?? "").split(" ")));
   let index = -1;
+  let expected = 0;
   for (let i = 1; i < (await chips.count()); i += 1) {
     const slug = await chips.nth(i).getAttribute("data-tag-chip");
     const matches = cardTags.filter((tags) => tags.includes(slug)).length;
     if (matches > 0 && matches < total) {
       index = i;
+      expected = matches;
       break;
     }
   }
@@ -293,7 +295,8 @@ test("site: 記事一覧のタグで絞り込め、URL に残る", async ({ page
   await expect.poll(() => new URL(page.url()).searchParams.get("tag")).toBe(tag);
   const visible = page.locator("[data-tag-entry]:not([hidden])");
   const shown = await visible.count();
-  expect(shown).toBeLessThan(total);
+  // 0 件でも「全件より少ない」は満たしてしまうので、一致する件数と比べる。
+  expect(shown).toBe(expected);
   for (const card of await visible.all()) {
     expect((await card.getAttribute("data-tags")).split(" ")).toContain(tag);
   }
