@@ -21,7 +21,7 @@ import {
   preparePublish,
   splitHeadingTitle
 } from "../tools/obsidian-slytxt/src/lib/publish-plan.ts";
-import { PublishError, publishNote, toBase64 } from "../tools/obsidian-slytxt/src/lib/github.ts";
+import { PublishError, publishNote, readPublishOutcome, toBase64 } from "../tools/obsidian-slytxt/src/lib/github.ts";
 import {
   MediaError,
   assertCoverSize,
@@ -572,4 +572,57 @@ test("obsidian: 公開後の X 投稿はタイトルと記事 URL を入れた i
     articleUrl: "https://slytxt.dev/articles/comic/2026-11-25-strip/",
     xUrl: `https://twitter.com/intent/tweet?text=${encodeURIComponent("4コマ")}&url=${encodeURIComponent("https://slytxt.dev/articles/comic/2026-11-25-strip/")}`
   });
+});
+
+/* ---- 公開後の状態（#936） ---- */
+
+test("obsidian: 公開後の状態はマージ・失敗・保留を見分ける", async () => {
+  const merged = fakeGitHub({
+    "GET /pulls/9": { json: { merged: true, state: "closed", head: { sha: "abc" } } }
+  });
+  assert.deepEqual(await readPublishOutcome(merged.request, settings, 9), { state: "merged" });
+
+  const closed = fakeGitHub({
+    "GET /pulls/9": { json: { merged: false, state: "closed", head: { sha: "abc" } } }
+  });
+  const closedOutcome = await readPublishOutcome(closed.request, settings, 9);
+  assert.equal(closedOutcome.state, "failed");
+  assert.match(closedOutcome.reason, /閉じられました/);
+
+  const open = fakeGitHub({
+    "GET /pulls/9": { json: { merged: false, state: "open", head: { sha: "abc" } } },
+    "GET /commits/abc/check-runs": { json: { check_runs: [{ name: "ci", conclusion: null }] } }
+  });
+  assert.deepEqual(await readPublishOutcome(open.request, settings, 9), { state: "pending" });
+
+  const broken = fakeGitHub({
+    "GET /pulls/9": { json: { merged: false, state: "open", head: { sha: "abc" } } },
+    "GET /commits/abc/check-runs": {
+      json: { check_runs: [{ name: "ci", conclusion: "failure" }] }
+    }
+  });
+  const brokenOutcome = await readPublishOutcome(broken.request, settings, 9);
+  assert.equal(brokenOutcome.state, "failed");
+  assert.match(brokenOutcome.reason, /CI/);
+});
+
+test("obsidian: ci 以外のチェックが赤でも失敗とみなさない", async () => {
+  // Workers Builds: slytxt-feed は常に赤だが、必須チェックではない。
+  const gh = fakeGitHub({
+    "GET /pulls/9": { json: { merged: false, state: "open", head: { sha: "abc" } } },
+    "GET /commits/abc/check-runs": {
+      json: {
+        check_runs: [
+          { name: "Workers Builds: slytxt-feed", conclusion: "failure" },
+          { name: "ci", conclusion: "success" }
+        ]
+      }
+    }
+  });
+  assert.deepEqual(await readPublishOutcome(gh.request, settings, 9), { state: "pending" });
+});
+
+test("obsidian: 状態を読めないときは保留に倒す", async () => {
+  const gh = fakeGitHub({});
+  assert.deepEqual(await readPublishOutcome(gh.request, settings, 9), { state: "pending" });
 });

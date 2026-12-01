@@ -1,4 +1,4 @@
-import { App, Modal, Setting } from "obsidian";
+import { App, Modal } from "obsidian";
 import type { ShareTarget } from "./lib/share.ts";
 
 export type PublishResult = ShareTarget & {
@@ -8,8 +8,9 @@ export type PublishResult = ShareTarget & {
 };
 
 /**
- * 公開（PR 作成）の結果と、X への投稿導線を出す。
- * 記事はマージ後に見られるようになるため、その旨も書く（#708）。
+ * 公開の完了表示（#936）。note と同じく「公開しました」と記事 URL を主役にし、
+ * PR への導線は下に小さく置く。反映待ちの説明は書かない（マージが失敗した
+ * ときだけ Notice で知らせる）。
  */
 export class PublishResultModal extends Modal {
   private readonly result: PublishResult;
@@ -22,25 +23,34 @@ export class PublishResultModal extends Modal {
   onOpen(): void {
     const { contentEl, result } = this;
     contentEl.empty();
-    contentEl.createEl("h2", { text: `PR #${result.prNumber} を作成しました` });
-    contentEl.createEl("p", {
-      text: result.autoMerge
-        ? "CI が通ると自動でマージされ、公開されます。公開ページはマージの数十秒後から見られます。"
-        : "GitHub でマージすると公開されます。公開ページはマージの数十秒後から見られます。"
-    });
-    contentEl.createEl("p", { text: result.articleUrl });
+    contentEl.createEl("h2", { text: "公開しました" });
 
-    new Setting(contentEl)
-      .addButton((button) =>
-        button.setButtonText("PR を開く").onClick(() => window.open(result.prUrl, "_blank"))
-      )
-      .addButton((button) =>
-        button
-          .setButtonText("X に投稿")
-          .setCta()
-          .onClick(() => window.open(result.xUrl, "_blank"))
-      )
-      .addButton((button) => button.setButtonText("閉じる").onClick(() => this.close()));
+    // 記事 URL を主役にする。押すとブラウザで開く。
+    const url = contentEl.createEl("button", {
+      cls: "slytxt-result__url",
+      text: result.articleUrl
+    });
+    url.type = "button";
+    url.addEventListener("click", () => window.open(result.articleUrl, "_blank"));
+
+    const actions = contentEl.createDiv({ cls: "modal-button-container" });
+    const share = actions.createEl("button", { text: "X に投稿", cls: "mod-cta" });
+    share.type = "button";
+    share.addEventListener("click", () => window.open(result.xUrl, "_blank"));
+    const close = actions.createEl("button", { text: "閉じる" });
+    close.type = "button";
+    close.addEventListener("click", () => this.close());
+
+    const meta = contentEl.createEl("p", { cls: "slytxt-result__meta" });
+    if (result.autoMerge) {
+      const pr = meta.createEl("a", { text: `PR #${result.prNumber}`, href: result.prUrl });
+      pr.addEventListener("click", (event) => {
+        event.preventDefault();
+        window.open(result.prUrl, "_blank");
+      });
+    } else {
+      meta.setText(`PR #${result.prNumber} は GitHub でマージしてください。`);
+    }
   }
 
   onClose(): void {

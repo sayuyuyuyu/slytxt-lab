@@ -2,7 +2,7 @@ import { MarkdownView, Notice, Plugin, TFile, requestUrl, type Editor } from "ob
 import { EmbedModal } from "./src/embed-modal";
 import { PublishResultModal } from "./src/publish-result-modal";
 import { PublishPanel } from "./src/publish-panel";
-import { publishNote, type GitHubRequest, type GitHubResponse } from "./src/lib/github";
+import { publishNote, readPublishOutcome, type GitHubRequest, type GitHubResponse, type PublishOutcome } from "./src/lib/github";
 import { classifyEmbedUrl, embedInsertion, embedLabel } from "./src/lib/embed";
 import { MAX_COVER_BYTES, MediaError, uploadCover, type MediaRequest } from "./src/lib/media";
 import { extractExtras } from "./src/lib/frontmatter";
@@ -341,6 +341,7 @@ export default class SlytxtPublishPlugin extends Plugin {
         autoMerge: result.autoMerge,
         ...share
       }).open();
+      if (result.autoMerge) this.watchPublish(result.prNumber);
     } catch (error) {
       const message =
         error instanceof PublishError || error instanceof Error
@@ -348,6 +349,33 @@ export default class SlytxtPublishPlugin extends Plugin {
           : String(error);
       new Notice(`公開に失敗しました: ${message}`, 12000);
     }
+  }
+
+  /**
+   * 自動マージが失敗したときだけ知らせる（#936）。成功は完了表示で足りる。
+   * 30 秒ごとに最大 10 分見て、判定できなければ黙って諦める。
+   */
+  private watchPublish(prNumber: number): void {
+    if (!prNumber) return;
+    let tries = 0;
+    const timer = window.setInterval(async () => {
+      tries += 1;
+      if (tries > 20) {
+        window.clearInterval(timer);
+        return;
+      }
+      let outcome: PublishOutcome;
+      try {
+        outcome = await readPublishOutcome(this.request(), this.settings, prNumber);
+      } catch {
+        return;
+      }
+      if (outcome.state === "pending") return;
+      window.clearInterval(timer);
+      if (outcome.state === "failed") {
+        new Notice(`公開できませんでした: ${outcome.reason}`, 15000);
+      }
+    }, 30_000);
   }
 
   /** Obsidian の requestUrl を、テスト可能な GitHubRequest の形に合わせる。 */
