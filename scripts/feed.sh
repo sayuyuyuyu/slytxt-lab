@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
-# 短文フィードの運用コマンド。長いオプションを打たなくて済むようにまとめたもの。
-#
-#   ./scripts/feed.sh db                 テーブルを本番 D1 に適用（db/feed/0001_init.sql）
-#   ./scripts/feed.sh sql "SELECT ..."   本番 D1 で SQL を実行
-#   ./scripts/feed.sh tables             テーブル一覧を出す
-#   ./scripts/feed.sh deploy             投稿 Worker（feed.slytxt.dev）をデプロイ
-#   ./scripts/feed.sh local-db           ローカル D1 にテーブルを作る
-#
-# どのコマンドもリポジトリのルートから実行する想定。
 set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+短文フィードの運用コマンド。長いオプションを打たなくて済むようにまとめたもの。
+
+  ./scripts/feed.sh db                 テーブルを本番 D1 に適用（db/feed/0001_init.sql）
+  ./scripts/feed.sh sql "SELECT ..."   本番 D1 で SQL を実行
+  ./scripts/feed.sh tables             テーブル一覧を出す
+  ./scripts/feed.sh deploy             投稿 Worker（feed.slytxt.dev）をデプロイ
+  ./scripts/feed.sh local-db           ローカル D1 にテーブルを作る
+
+どのコマンドもリポジトリのルートから実行する想定。
+EOF
+}
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 config="$root/tools/feed-cloudflare/wrangler.toml"
@@ -32,7 +37,7 @@ case "${1:-}" in
     wrangler d1 execute slytxt-feed -c "$config" --local --file "$root/db/feed/0001_init.sql"
     ;;
   *)
-    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    usage
     exit 1
     ;;
 esac

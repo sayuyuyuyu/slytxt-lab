@@ -7,11 +7,6 @@ export type PublishResult = ShareTarget & {
   autoMerge: boolean;
 };
 
-/**
- * 公開の完了表示（#936）。note と同じく「公開しました」と記事 URL を主役にし、
- * PR への導線は下に小さく置く。反映待ちの説明は書かない（マージが失敗した
- * ときだけ Notice で知らせる）。
- */
 export class PublishResultModal extends Modal {
   private readonly result: PublishResult;
 
@@ -25,7 +20,6 @@ export class PublishResultModal extends Modal {
     contentEl.empty();
     contentEl.createEl("h2", { text: "公開しました" });
 
-    // 記事 URL を主役にする。押すとブラウザで開く。
     const url = contentEl.createEl("button", {
       cls: "slytxt-result__url",
       text: result.articleUrl

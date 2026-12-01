@@ -1,4 +1,3 @@
-/** 文字の幅の目安。全角を 1、半角を 0.5 として、56px の描画で 17 を行幅（約 950px）に合わせる。 */
 function charUnits(character: string): number {
   const code = character.codePointAt(0) ?? 0;
   if (code <= 0x7e) return 0.5;
@@ -46,7 +45,7 @@ export function wrapText(value: string, maxUnits = 17): string[] {
       lines.push(characters.slice(start).join(""));
       break;
     }
-    // 空白で切れる場合は単語の途中で割らない。行の前半にしか空白が無い場合は従来どおり幅で切る。
+
     let breakAt = -1;
     for (let index = end - 1; index > start; index--) {
       if (characters[index] === " " || characters[index] === "　") {

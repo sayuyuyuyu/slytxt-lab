@@ -12,10 +12,6 @@ const [projects, ...perCategory] = await Promise.all([
   ...ARTICLE_COLLECTIONS.map((collection) => getArticles(collection))
 ]);
 
-// Do not show a menu link to a section with no content (PR #19 rule).
-// The pages themselves stay reachable by direct URL, and each link
-// returns automatically once its section has published content.
-// Child links (categories under Articles) follow their own counts.
 const hiddenHrefs = new Set<string>();
 const totalArticles = perCategory.reduce((sum, entries) => sum + entries.length, 0);
 if (totalArticles === 0) hiddenHrefs.add("/articles/");
@@ -37,9 +33,6 @@ const visibleNavGroups = navGroups
   }))
   .filter((group) => group.items.length > 0);
 
-// aria-current="page" is only for the link that points at this page itself.
-// An ancestor (e.g. Articles above /articles/tech/) keeps a visual hint via
-// data-current-section instead, so a page never carries two aria-current.
 function isCurrentPage(href: string) {
   return currentPath === href;
 }
@@ -155,11 +148,8 @@ function isCurrentSection(href: string) {
     const menu = document.querySelector<HTMLElement>("[data-menu]");
     if (!header || !button || !menu) return;
 
-    // PC 幅ではナビを常時インライン表示する（ハンバーガーは出さない）。
-    // 開閉の状態を持ち込むと hidden が残って消えるため、操作は張らない。
     const narrow = window.matchMedia("(max-width: 899px)");
 
-    // PC 幅のカテゴリは、ホバーに加えてクリックで開いたまま固定できる（#949）。
     const toggles = Array.from(menu.querySelectorAll<HTMLButtonElement>("[data-menu-toggle]"));
     const closePinned = () => {
       for (const toggle of toggles) {
@@ -168,12 +158,6 @@ function isCurrentSection(href: string) {
       }
     };
 
-    /**
-     * 幅に応じてナビの出し方を揃える。
-     * PC 幅は常時インライン（hidden を外し、ハンバーガーを隠す）。
-     * モバイル幅はハンバーガーを出し、パネルは閉じた状態から始める。
-     * 画面幅をまたいで変えたときも、属性が残って消えないようにする。
-     */
     const syncMenuForWidth = () => {
       if (narrow.matches) {
         button.hidden = false;
@@ -184,16 +168,13 @@ function isCurrentSection(href: string) {
         button.hidden = true;
         menu.hidden = false;
       }
-      // 幅をまたいだら固定は解除する（モバイルでは子項目が常に並ぶ）。
+
       closePinned();
     };
     syncMenuForWidth();
-    // 幅をまたいだときだけ揃える。resize をそのまま使うと、iOS Safari の
-    // アドレスバー伸縮のように高さだけが変わる場面でも開いたメニューが
-    // 閉じてしまう（#886）。
+
     narrow.addEventListener("change", syncMenuForWidth);
 
-    // キーボードでカテゴリへ入るときも開いたままにする（マウス操作では固定しない）。
     let suppressPin = false;
     const pinItem = (item: Element, pinned: boolean) => {
       if (pinned) item.setAttribute("data-pinned", "true");
@@ -229,7 +210,6 @@ function isCurrentSection(href: string) {
       });
     }
 
-    // 外側を押すか Esc で固定を解除する。
     document.addEventListener("click", (event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -238,8 +218,7 @@ function isCurrentSection(href: string) {
     });
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
-      // 子項目にフォーカスがあると閉じたときにフォーカスが行き場を失う。
-      // 矢印へ戻す（戻した先で開き直さないよう、その瞬間だけ固定を止める）。
+
       const active = document.activeElement;
       const item = active instanceof Element ? active.closest("li:has(> .site-menu__item)") : null;
       const toggle = item?.querySelector<HTMLButtonElement>("[data-menu-toggle]");
@@ -253,8 +232,6 @@ function isCurrentSection(href: string) {
 
     const menuLinks = () => Array.from(menu.querySelectorAll<HTMLAnchorElement>("a"));
 
-    // 閉じる動き: 開く側は CSS の menu-in が担う。閉じる側は即座に消すと
-    // 唐突なので、短いフェードを WAAPI で付けてから hidden に戻す。
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let closeAnimation: Animation | null = null;
 
@@ -268,9 +245,7 @@ function isCurrentSection(href: string) {
         closeAnimation = null;
         menu.hidden = false;
         header.dataset.hidden = "false";
-        // 開いたら最初の項目へ移し、Tab の流れを視覚順に合わせる
-        // （DOM 上は ThemeToggle がメニューより前にあるため、このままでは
-        // ボタンの次の Tab がテーマ切替へ進んでしまう）。
+
         menuLinks()[0]?.focus();
       } else {
         if (returnFocus) button.focus();
@@ -305,7 +280,6 @@ function isCurrentSection(href: string) {
       if (!header.contains(event.target as Node)) setOpen(false);
     });
 
-    // 矢印キー / Home / End で項目間を移動する。
     menu.addEventListener("keydown", (event) => {
       if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
       const links = menuLinks();
@@ -318,11 +292,6 @@ function isCurrentSection(href: string) {
       else links[index < 0 ? links.length - 1 : (index - 1 + links.length) % links.length].focus();
     });
 
-    // Tab でメニューの外へ出たら閉じる（フォーカスは移動先へそのまま渡す）。
-    // 移動先が分からない場合（relatedTarget が null）は閉じない。iOS Safari では
-    // トグルボタンをタップしてもフォーカスがボタンへ移らず body に落ちるため、
-    // その状態で閉じると直後の click が「開く」に化けてトグルが反応しなくなる。
-    // 移動先が実在する要素のときだけ閉じれば、Tab 移動での自動クローズは保たれる。
     menu.addEventListener("focusout", (event) => {
       if (!isOpen()) return;
       const next = event.relatedTarget as Node | null;
@@ -331,7 +300,6 @@ function isCurrentSection(href: string) {
       setOpen(false, { returnFocus: false });
     });
 
-    // Hide the header while scrolling down and bring it back on the way up.
     const REVEAL_ABOVE = 120;
     let lastY = window.scrollY;
     let frame = 0;

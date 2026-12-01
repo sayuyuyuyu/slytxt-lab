@@ -1,4 +1,3 @@
-/** 推測不能な URL の照合。長さと内容の両方を見て、早期 return を避ける。 */
 export function matchesSecret(candidate: string | undefined, expected: string | undefined): boolean {
   if (!expected) return false;
   if (!candidate) return false;

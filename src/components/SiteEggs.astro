@@ -1,7 +1,5 @@
 ---
-/* Site-wide easter eggs: a console greeting for whoever opens devtools,
-   and the Konami command (↑↑↓↓←→←→BA). Both stay out of the way of
-   normal browsing and typing. */
+
 ---
 
 <div class="konami-cat" data-konami-cat aria-hidden="true">
@@ -30,7 +28,7 @@
       document.documentElement.classList.add("konami-on");
       if (cat) {
         cat.classList.remove("konami-cat--run");
-        // Restart the walk even if it was triggered a moment ago.
+
         void cat.offsetWidth;
         cat.classList.add("konami-cat--run");
       }
@@ -42,8 +40,7 @@
     };
 
     document.addEventListener("keydown", (event) => {
-      // Never reinterpret typing: form fields and editable regions are
-      // out of bounds for the sequence.
+
       const target = event.target;
       if (
         target instanceof HTMLElement &&

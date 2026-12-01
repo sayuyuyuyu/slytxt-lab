@@ -1,12 +1,3 @@
-/**
- * カバー画像を media Worker（media.slytxt.dev）のアップロード口へ送る。
- *
- * 配信側のキー規則（UUID または 32 桁 hex + jpg/png/gif/webp）に合わせ、
- * キーはここで採番する。アップロードには media Worker 側の secret と
- * 対になるトークンが要る（プラグイン設定で持つ）。画像を Git に入れない
- * ための経路で、公開 URL は https://media.slytxt.dev/<キー> になる。
- */
-
 export const MEDIA_BASE_URL = "https://media.slytxt.dev";
 export const MAX_COVER_BYTES = 8 * 1024 * 1024;
 
@@ -19,7 +10,6 @@ const MIME_TO_EXT: Record<string, string> = {
 
 export class MediaError extends Error {}
 
-/** requestUrl 相当（二進数ボディ用）。 */
 export type MediaRequest = (options: {
   url: string;
   method: string;
@@ -27,7 +17,6 @@ export type MediaRequest = (options: {
   body: ArrayBuffer;
 }) => Promise<{ status: number; json: unknown; text?: string }>;
 
-/** MIME からキー（<uuid>.<ext>）を作る。対応しない形式は MediaError。 */
 export function coverKey(mime: string, uuid: string): string {
   const ext = MIME_TO_EXT[mime];
   if (!ext) {
@@ -39,7 +28,6 @@ export function coverKey(mime: string, uuid: string): string {
   return `${uuid}.${ext}`;
 }
 
-/** アップロード前の大きさチェック。 */
 export function assertCoverSize(byteLength: number): void {
   if (byteLength === 0) throw new MediaError("画像が空です。");
   if (byteLength > MAX_COVER_BYTES) {
@@ -47,7 +35,6 @@ export function assertCoverSize(byteLength: number): void {
   }
 }
 
-/** 画像をアップロードし、公開 URL を返す。 */
 export async function uploadCover(
   request: MediaRequest,
   token: string,

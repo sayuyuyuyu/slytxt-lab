@@ -7,9 +7,9 @@ export type SlytxtSettings = {
   repo: string;
   token: string;
   baseBranch: string;
-  /** ノートの category が空・不正なときに埋める既定のカテゴリ。 */
+
   defaultCategory: PublishCategory;
-  /** media Worker のアップロード用トークン（カバー画像のアップロードに使う）。 */
+
   uploadToken: string;
 };
 

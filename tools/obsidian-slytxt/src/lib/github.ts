@@ -1,8 +1,3 @@
-/**
- * GitHub API 経由で公開 PR を作る。Obsidian の CORS 制約を避けるため、
- * HTTP は呼び出し側が渡す（アプリでは obsidian の requestUrl を使う）。
- * この分離で、通信の手順をテストから検証できる。
- */
 import { branchName, contentPath, publicUrl, type PublishCategory } from "./slug.ts";
 
 export type GitHubSettings = {
@@ -18,7 +13,6 @@ export type GitHubResponse = {
   text?: string;
 };
 
-/** requestUrl 相当（Obsidian では requestUrl を渡す）。 */
 export type GitHubRequest = (options: {
   url: string;
   method: string;
@@ -42,11 +36,10 @@ export type PublishResult = {
   prUrl: string;
   prNumber: number;
   url: string;
-  /** PR に自動マージを設定できたか（CI 通過後にそのまま公開される）。 */
+
   autoMerge: boolean;
 };
 
-/** UTF-8 の文字列を base64 にする（btoa は ASCII しか扱えないため自前で変換）。 */
 export function toBase64(text: string): string {
   const bytes = new TextEncoder().encode(text);
   let binary = "";
@@ -87,7 +80,6 @@ function messageOf(response: GitHubResponse): string {
   return payload?.message ?? response.text?.slice(0, 200) ?? `HTTP ${response.status}`;
 }
 
-/** 公開まわりの手順。ブランチを切り、ファイルを書き、PR を開く。 */
 export async function publishNote(
   request: GitHubRequest,
   settings: GitHubSettings,
@@ -133,9 +125,6 @@ export async function publishNote(
   if (pr.status !== 201) throw new PublishError(`PR を作れませんでした: ${messageOf(pr)}`);
   const prJson = pr.json as { html_url?: string; number?: number; node_id?: string };
 
-  // 公開はここで終えるのが本人の決定（2026-11-16）: PR に自動マージを設定し、
-  // CI が通ったらマージされて公開される。設定に失敗しても PR 自体はできて
-  // いるので、失敗として投げずに手動マージへ落とす。
   let autoMerge = false;
   if (prJson.node_id) {
     try {
@@ -166,20 +155,14 @@ export async function publishNote(
   };
 }
 
-/** 自動マージが失敗したかどうかだけを見るための結果。 */
 export type PublishOutcome =
   | { state: "pending" }
   | { state: "merged" }
   | { state: "failed"; reason: string };
 
-/** `ci` ジョブの失敗だけを失敗とみなす。`Workers Builds: slytxt-feed` は常に赤だが必須ではない。 */
 const REQUIRED_CHECK = "ci";
 const FAILED_CONCLUSIONS = new Set(["failure", "timed_out", "startup_failure", "action_required"]);
 
-/**
- * 作成した PR がいまどうなっているか。公開後に「失敗したときだけ知らせる」ために見る。
- * 判定できないときは pending に倒し、利用者を誤って驚かせない。
- */
 export async function readPublishOutcome(
   request: GitHubRequest,
   settings: GitHubSettings,

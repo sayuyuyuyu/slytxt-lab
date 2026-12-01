@@ -1,9 +1,5 @@
 ---
-/**
- * 一覧のタグ絞り込み（#881）。タグ専用ページの代わりに、一覧の上部で
- * カードを絞り込む。状態は URL の `?tag=` に残し、ページ送りにも引き継ぐ。
- * JS が無いときは `?tag=` 付きの一覧 URL へ遷移する（絞り込みは効かない）。
- */
+
 type Props = {
   tags: { slug: string; label: string; count: number }[];
   basePath: string;
@@ -36,8 +32,7 @@ const { tags, basePath, emptyMessage = "このページに、そのタグのも�
 
 <script is:inline>
   (() => {
-  // この script は一覧のカードより前にある。カードは後から現れるので、
-  // 読み込みが終わってから探す。
+
   const start = () => {
     const filters = Array.from(document.querySelectorAll("[data-tag-filter]"));
     if (filters.length === 0) return;
@@ -57,7 +52,6 @@ const { tags, basePath, emptyMessage = "このページに、そのタグのも�
       }
       for (const empty of empties) empty.hidden = shown > 0 || cards.length === 0;
 
-      // 絞り込みを URL に残し、ページ送りのリンクにも引き継ぐ。
       const url = new URL(location.href);
       if (slug) url.searchParams.set("tag", slug);
       else url.searchParams.delete("tag");

@@ -10,18 +10,14 @@ export type RenderOptions = {
   pageUrl: string;
   rssUrl: string;
   jsonUrl: string;
-  /** 保持する上限件数。 */
+
   count: number;
-  /** 一覧で最初に表示する件数。未指定なら全件表示。 */
+
   initialCount?: number;
-  /** 埋め込みに載せる件数。未指定なら count まで。 */
+
   embedCount?: number;
 };
 
-/**
- * 本文は変えずに、URL・@メンション・#ハッシュタグだけリンクにする。
- * URL を最初に拾うことで、URL の中にある # や @ を誤って拾わない。
- */
 const TOKEN_PATTERN =
   /(https?:\/\/[^\s]+)|(?<![\w@])@([A-Za-z0-9_]{1,15})|(?<![\w&])#([\p{L}\p{N}_]+)/gu;
 
@@ -101,7 +97,7 @@ export function renderRss(snapshot: BookmarkSnapshot | null, options: RenderOpti
     `    <description>${escapeXml(`Xで保存した投稿のうち、新しい順に最大${options.count}件。`)}</description>`,
     `    <language>${site.lang}</language>`
   ];
-  // 本体 RSS と同じく、項目が無い（未接続の）ときは lastBuildDate 自体を出さない。
+
   if (snapshot) {
     lines.push(`    <lastBuildDate>${formatRfc822(snapshot.updatedAt)}</lastBuildDate>`);
   }
@@ -117,18 +113,15 @@ export function renderRss(snapshot: BookmarkSnapshot | null, options: RenderOpti
 function avatarHtml(item: BookmarkItem): string {
   const fallback = `<span class="card__avatar card__avatar--fallback" aria-hidden="true">${escapeHtml(initialOf(item.author.name))}</span>`;
   if (!item.author.avatar) return fallback;
-  // 画像が消えていたら、壊れたアイコンではなく頭文字に切り替える。
+
   const hiddenFallback = `<span class="card__avatar card__avatar--fallback" aria-hidden="true" hidden>${escapeHtml(initialOf(item.author.name))}</span>`;
   return `<img class="card__avatar" src="${escapeHtml(item.author.avatar)}" alt="" width="40" height="40" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">${hiddenFallback}`;
 }
 
-
-/** メディアの alt。X 側の代替テキストが無ければ本文の1行目で補う。 */
 function mediaAlt(item: BookmarkItem, media: BookmarkMedia): string {
   return media.alt?.trim() ? media.alt : firstLine(item.text);
 }
 
-/** 投稿の画像・動画をカード内に並べる。一般的な埋め込みと同じく、本文の下に置く。 */
 function mediaHtml(item: BookmarkItem): string {
   const media = item.media ?? [];
   if (media.length === 0) return "";
@@ -153,7 +146,7 @@ function mediaHtml(item: BookmarkItem): string {
         );
       }
     } else if (entry.image) {
-      // 再生できる mp4 が無い動画は、プレビュー画像から投稿本体へ誘導する。
+
       cells.push(
         `<a class="card__media-link" href="${escapeHtml(item.url)}" rel="noreferrer noopener" target="_blank"><img class="card__media-item" src="${escapeHtml(entry.image)}" alt="${alt}"${dims} loading="lazy" decoding="async"></a>`
       );
@@ -182,7 +175,6 @@ function noticeHtml(snapshot: BookmarkSnapshot): string {
   return `<p class="notice"><button class="button" type="button" data-reload>再読み込み</button></p>`;
 }
 
-/** 絞り込みと「もっと見る」をまとめて扱うスクリプト。絞り込み中は件数制限を外して一致分をすべて出す。 */
 function listScript(initial: number): string {
   return `<script>
 (function () {
@@ -266,11 +258,6 @@ const THEME_SCRIPT = `<script>
 })();
 </script>`;
 
-/*
- * サイト本体（src/styles/global.css）のパレットと組み立てに合わせたスタイル。
- * 単独 HTML 配信のため Astro コンポーネントは使えず、CSS 変数と見た目をここに写している。
- * 背景のグリッドやスキャンライン等の装飾は、このページでは省く。
- */
 const STYLE = `
 :root{color-scheme:dark;--bg:#1f2d40;--bg-soft:#2c3b59;--surface:#2c3b59;--surface-2:#294273;--text:#f2f2f2;--text-muted:#f2d7b6;--border:#515d73;--border-strong:#515d73;--accent:#11d9d9;--on-accent:#1f2d40;--accent-strong:#f2d7b6;--accent-3:#4557bf;--accent-5:#f2c5bb;--accent-warn:#f2d7b6;--accent-red:#f2c5bb;--font:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","YuGothic",sans-serif;--font-mono:ui-monospace,"SFMono-Regular","SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
 :root.light{color-scheme:light;--bg:#f2f2f2;--bg-soft:#f2f2f2;--surface:#f2f2f2;--surface-2:#f2d7b6;--text:#1f2d40;--text-muted:#515d73;--border:#515d73;--border-strong:#515d73;--accent:#025959;--on-accent:#f2f2f2;--accent-strong:#294273;--accent-3:#4557bf;--accent-5:#025959;--accent-warn:color-mix(in srgb,#f2d7b6 34%,#1f2d40);--accent-red:color-mix(in srgb,#f2c5bb 34%,#1f2d40)}
@@ -435,24 +422,16 @@ ${script}
 `;
 }
 
-/**
- * 埋め込みの既定色。
- * 埋め込み先のページにはサイトの配色を配れない（Shadow DOM の外）ため、
- * `src/styles/global.css` の `--text` / `--accent` / `--text-muted` / `--border`
- * の値をここに写す。写し忘れは tests/bookmarks.test.mjs が見る（#887）。
- */
 export const EMBED_COLORS = {
   light: { text: "#1f2d40", accent: "#025959", muted: "#515d73", border: "#bec2c9" },
   dark: { text: "#f2f2f2", accent: "#11d9d9", muted: "#a29689", border: "#364357" }
 };
 
-/** `--xb-<役割>-default` を、呼び出し側が指定しなかったときの既定値として置く。 */
 const embedDefaults = (colors: Record<string, string>) =>
   Object.entries(colors)
     .map(([role, value]) => `--xb-${role}-default:${value};`)
     .join("");
 
-/** 埋め込み先の CSS と干渉しないよう Shadow DOM に描くスタイル。 */
 const EMBED_STYLE = `
 :host{${embedDefaults(EMBED_COLORS.light)}display:block;color:var(--xb-text,var(--xb-text-default));font:15px/1.8 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
 @media (prefers-color-scheme:dark){:host{${embedDefaults(EMBED_COLORS.dark)}}}
@@ -483,7 +462,6 @@ a{color:var(--xb-accent,var(--xb-accent-default))}
 .notice,.empty{margin:14px 0 0;color:var(--xb-muted,var(--xb-muted-default));font-size:.85rem}
 `;
 
-/** `<script src=".../embed.js">` で一覧をカードで描く。データは取得済みのものを埋め込むので追加の通信も CORS も要らない。 */
 export function renderEmbed(snapshot: BookmarkSnapshot | null, options: RenderOptions): string {
   const items = (snapshot?.items ?? []).slice(0, options.embedCount ?? options.count).map((item) => ({
     text: item.text,

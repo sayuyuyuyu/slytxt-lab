@@ -6,14 +6,10 @@ import { site } from "../site.ts";
 import type { BookmarkSnapshot, KeyValueStore, PagesContext, PagesEnv } from "./types.ts";
 import { createXClient } from "./x.ts";
 
-/**
- * スナップショットに保持する上限。X API のブックマーク取得は1リクエスト最大100件のため、
- * 100件なら通常は1リクエストで収まる。取得は1日1回の更新時だけで、100件でも KV の1値に収まる。
- */
 export const FETCH_COUNT = 100;
-/** 一覧で最初に表示する件数。残りは「もっと見る」で広げる。 */
+
 export const INITIAL_COUNT = 30;
-/** 埋め込みに載せる件数。埋め込み先の表示を圧迫しない範囲に抑える。 */
+
 export const EMBED_COUNT = 15;
 export const REFRESH_HOUR = 9;
 
@@ -75,7 +71,6 @@ function render(format: FeedFormat, snapshot: BookmarkSnapshot | null, origin: s
   });
 }
 
-/** 推測不能な URL の下で、一覧・RSS・JSON を返す。 */
 export async function handleFeed(
   context: PagesContext<PagesEnv>,
   format: FeedFormat
@@ -97,7 +92,7 @@ export async function handleFeed(
     x: createXClient(context.env.BOOKMARKS as KeyValueStore, {
       clientId: context.env.X_CLIENT_ID,
       clientSecret: context.env.X_CLIENT_SECRET,
-      // Workers では fetch を裸で渡すと this がずれて Illegal invocation になる。
+
       fetch: fetch.bind(globalThis),
       now: () => Date.now()
     }),

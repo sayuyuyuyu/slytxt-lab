@@ -1,13 +1,3 @@
-/**
- * 短文フィードの公開ページ（/feed/）。
- *
- * 見た目は Astro がビルドした /feed/index.html をそのまま使い、投稿一覧だけを
- * D1 から読んで差し込む。Astro の出力は静的で、D1 はビルド時に読めないため、
- * 一覧の部分だけ Pages Functions が後から埋める。
- *
- * ページ送りは ?before=<ISO 8601> のカーソル方式。JS が無くても
- * 「もっと見る」のリンクで辿れる。
- */
 import { FEED_PAGE_SIZE, HOME_FEED_SIZE, type FeedEnv } from "./types.ts";
 import { decodeFeedCursor, readFeedPage } from "./store.ts";
 import { FEED_END, FEED_START, injectFeed, renderFeedItems } from "./render.ts";
@@ -24,7 +14,6 @@ export type PagesFunction<Env> = (context: PagesContext<Env>) => Response | Prom
 const SHELL_PATH = "/feed/index.html";
 const HOME_SHELL_PATH = "/index.html";
 
-/** ?before= の形が違うときの案内。 */
 const CURSOR_HINT =
   "before はページ送りのカーソル（例 2026-11-16T10:00:00.000Z~01JC0000000000000000000001）で指定してください。";
 
@@ -61,7 +50,6 @@ export function feedHref(cursor: string): string {
   return `/feed/?before=${encodeURIComponent(cursor)}`;
 }
 
-/** ビルド済みの外枠を ASSETS から読む。無ければ理由を返す。 */
 async function readShell(
   context: PagesContext<FeedEnv>,
   shellPath: string,
@@ -70,7 +58,7 @@ async function readShell(
   if (!context.env.ASSETS) {
     return { error: text(`${label}の外枠を読めません（ASSETS 未設定）。`, 500) };
   }
-  // ASSETS.fetch は絶対 URL しか受け付けない（相対パスを渡すと Invalid URL）。
+
   const shellResponse = await context.env.ASSETS.fetch(new URL(shellPath, context.request.url));
   if (!shellResponse.ok) {
     return { error: text(`${label}の外枠が見つかりません（${shellPath}）。`, 500) };
@@ -78,7 +66,6 @@ async function readShell(
   return { shell: await shellResponse.text() };
 }
 
-/** トップページのフィード区画の目印。0件のときは区画ごと取り除く。 */
 const HOME_SECTION_START = "<!--feed:section:start-->";
 const HOME_SECTION_END = "<!--feed:section:end-->";
 
@@ -105,8 +92,7 @@ export async function handleFeedPage(context: PagesContext<FeedEnv>): Promise<Re
       limit: FEED_PAGE_SIZE
     });
   } catch (error) {
-    // テーブル未作成やバインディング違いは設定の誤り。空の一覧に見せかけず、
-    // 何が起きたか分かる形で返す（キャッシュもしない）。
+
     console.error("feed: D1 の読み取りに失敗しました", error);
     const detail = error instanceof Error ? error.message : String(error);
     return text(`フィードのデータベースを読めませんでした: ${detail}`, 503);
@@ -123,13 +109,8 @@ export async function handleFeedPage(context: PagesContext<FeedEnv>): Promise<Re
   return html(page);
 }
 
-/**
- * トップページの最新フィード。記事一覧は静的のまま、フィードの枠だけを
- * D1 から差し込む。投稿が0件のときと D1 が読めないときは、どちらも区画ごと
- * 取り除いて空の枠を残さない（/feed/ 側は失敗を 503 で返すので、そちらで気づける）。
- */
 export async function handleHomeFeed(context: PagesContext<FeedEnv>): Promise<Response> {
-  // null は「出す区画が無い」。0件と D1 失敗のどちらもここに倒す。
+
   let items: string | null;
   try {
     const { posts } = await readFeedPage(context.env.FEED, { limit: HOME_FEED_SIZE });

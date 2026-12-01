@@ -1,10 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/*
- * E2E はローカル完結（本番・Cloudflare Access には繋がない）。
- * サイト: 使い捨てフィクスチャをビルドして astro preview
- * CI の必須チェックには入れない。実行は `pnpm test:e2e`（e2e/README.md）。
- */
 export default defineConfig({
   testDir: "./e2e",
   timeout: 90_000,
@@ -24,7 +19,7 @@ export default defineConfig({
       name: "mobile",
       use: {
         ...devices["iPhone 13"],
-        // ブラウザは Chromium に統一する（WebKit の追加ダウンロードを避ける）。
+
         browserName: "chromium"
       }
     }

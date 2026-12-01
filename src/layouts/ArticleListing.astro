@@ -17,7 +17,7 @@ type Props = {
 };
 const { section, basePath, page } = Astro.props;
 const suffix = page.currentPage > 1 ? ` (page ${page.currentPage})` : "";
-// タグはサイト全体から集める（絞り込みはこのページのカードに当てる）。
+
 const tags = tagCounts(await getAllEntries());
 ---
 <BaseLayout title={`${section.title}${suffix} - ${site.name}`} description={section.description}>

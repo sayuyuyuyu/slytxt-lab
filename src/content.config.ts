@@ -4,12 +4,12 @@ import { z } from "astro/zod";
 
 const articleSchema = z.object({
   title: z.string(),
-  // 一覧に出す説明。無いときは本文やタイトルで補う。
+
   description: z.string().optional(),
   published: z.coerce.date(),
   updated: z.coerce.date().optional(),
   tags: z.array(z.string()).default([]),
-  // 見出し画像（アイキャッチ）の URL。Obsidian プラグインの「カバー画像をアップロード」が書く。
+
   cover: z.string().optional(),
   draft: z.boolean().default(false),
   adult: z.boolean().default(false)

@@ -1,9 +1,3 @@
-/**
- * 投稿画面。Cloudflare Access の裏でだけ動く前提。
- * - 画像は先に /api/media へ上げ、返った key を本文と一緒に /api/posts へ送る。
- * - alt は任意。入れた場合は公開側でそのまま alt になる。
- */
-
 const MAX_IMAGES = 4;
 const MAX_BYTES = 8 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
@@ -19,7 +13,6 @@ const els = {
   recent: document.querySelector("#recent")
 };
 
-/** 添付中の画像。{ id, file, previewUrl, key, alt, state, message } */
 let attachments = [];
 let nextAttachmentId = 1;
 
@@ -28,7 +21,6 @@ const ICON_X =
 const ICON_TRASH =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>';
 
-/** 投稿できる状態かどうかを送信ボタンの有効・無効だけで表す。 */
 function updateSubmit() {
   const blocked = attachments.some((item) => item.state !== "done");
   els.submit.disabled = els.body.value.trim() === "" || blocked;
@@ -48,8 +40,7 @@ function renderAttachments() {
     ...attachments.map((item) => {
       const li = document.createElement("li");
       li.className = "attachment";
-      // 状態は見た目で表す: アップロード中はサムネイルが脈動し、
-      // 失敗したら枠が赤くなる。済んだら何も出ない。
+
       li.dataset.state = item.state;
 
       const img = document.createElement("img");
@@ -195,7 +186,6 @@ async function loadRecent() {
   }
 }
 
-/** 論理削除。画像の実体は R2 に残るので、必要なら手で消す（README 参照）。 */
 async function removePost(post, button) {
   if (!confirm("この投稿を削除しますか？（公開一覧から外れます）")) return;
   button.disabled = true;
