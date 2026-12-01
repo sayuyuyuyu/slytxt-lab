@@ -3,14 +3,17 @@ import test from "node:test";
 import {
   TYPE_SCALE_PX,
   contrastRatio,
+  emFontSizePx,
   fontSizePx,
+  isEmFontSize,
+  parseCssRules,
   readGlobalCss,
   themeColors
 } from "./helpers/theme.mjs";
 
 test("design: 文字サイズは DADS のスケール（14〜36px）に載っている", async () => {
   const css = await readGlobalCss();
-  // 役割の色（--text-muted など）と区別するため、スケールの名前だけを見る。
+
   const scaleNames = new Set(["xs", "base", "lg", "xl", "2xl", "3xl", "4xl", "5xl"]);
   const tokens = [...css.matchAll(/--text-([a-z0-9]+):\s*([^;]+);/g)]
     .filter((m) => scaleNames.has(m[1]))
@@ -27,13 +30,24 @@ test("design: 文字サイズは DADS のスケール（14〜36px）に載って
 
 test("design: 14px 未満の文字サイズを使わない", async () => {
   const css = await readGlobalCss();
-  const sizes = [...css.matchAll(/font-size:\s*([^;]+);/g)].map((m) => m[1].trim());
-  assert.ok(sizes.length > 0);
-  for (const value of sizes) {
-    if (value.endsWith("em") && !value.endsWith("rem")) continue; // 相対値は対象外
+  const rules = parseCssRules(css);
+  const pxBySelector = new Map();
+  for (const rule of rules) {
+    const value = rule.declarations.get("font-size");
+    if (!value || isEmFontSize(value)) continue;
     const px = fontSizePx(value);
-    assert.ok(px, `サイズを解けない: ${value}`);
-    assert.ok(px >= 14, `14px 未満の文字サイズ: ${value}（${px}px）`);
+    if (px !== null) pxBySelector.set(rule.selector, px);
+  }
+  const rootPx = pxBySelector.get("html") ?? pxBySelector.get("body") ?? 16;
+  const sized = rules.filter((rule) => rule.declarations.has("font-size"));
+  assert.ok(sized.length > 0);
+  for (const rule of sized) {
+    const value = rule.declarations.get("font-size");
+    const px = isEmFontSize(value)
+      ? emFontSizePx(value, rule.selector, pxBySelector, rootPx)
+      : fontSizePx(value);
+    assert.ok(px, `サイズを解けない: ${rule.selector} ${value}`);
+    assert.ok(px >= 14, `14px 未満の文字サイズ: ${rule.selector} ${value}（${px}px）`);
   }
 });
 

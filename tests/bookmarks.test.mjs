@@ -114,11 +114,11 @@ test("refresh policy waits for the boundary and the retry window", () => {
     true,
   );
 
-  // 同じ日に成功済みなら、次は境界をまたぐまで取り直さない。
+
   const done = { ...snapshot, attemptedAt: "2026-09-25T01:00:00.000Z" };
   assert.equal(shouldRefresh(done, new Date("2026-09-25T05:00:00Z"), boundary, policy), false);
 
-  // 失敗していれば、同じ日でも retryMinutes 後に取り直す。
+
   const failed = { ...done, error: "X API が 500 を返しました。" };
   assert.equal(
     shouldRefresh(failed, new Date("2026-09-25T01:05:00Z"), boundary, policy),
@@ -330,7 +330,7 @@ test("embed avatar initial is taken by code point, not code unit", () => {
   assert.doesNotThrow(() => new Function(code));
   assert.ok(!code.includes("charAt(0)"));
   assert.ok(code.includes("[...item.name.trim()][0]"));
-  // 先頭がサロゲートペアの絵文字でも、頭文字は丸ごと1文字になる。
+
   assert.equal([..."😀Alice".trim()][0], "😀");
 });
 
@@ -339,7 +339,7 @@ test("bookmark list page wraps its content in a main landmark", () => {
   assert.ok(html.includes('<main id="main-content" class="wrap" tabindex="-1">'));
   assert.ok(!html.includes('<div class="wrap">'));
   assert.ok(html.indexOf('<main id="main-content" class="wrap" tabindex="-1">') < html.indexOf('<div class="page-head">'));
-  // 空状態は文字ではなく UI（空の一覧）で示す。
+
   assert.ok(!html.includes("まだXと接続していません"));
 });
 
@@ -400,7 +400,7 @@ test("embed script is valid JS and carries the feed data", () => {
 test("unconnected embed still produces runnable JS", () => {
   const code = renderEmbed(null, RENDER_OPTIONS);
   assert.doesNotThrow(() => new Function(code));
-  // 文字ではなく UI（状態）で示すため、空のときの文言は持たない。
+
   assert.ok(code.includes("empty"));
 });
 
@@ -517,8 +517,8 @@ test("list page noscript style only unhides folded cards", () => {
   const options = { ...RENDER_OPTIONS, count: 100, initialCount: 2, embedCount: 15 };
   const html = renderHtml(listSnapshot(3), options);
   const noscript = html.match(/<noscript><style>([^<]*)<\/style><\/noscript>/)?.[1] ?? "";
-  // Only folded cards are unhidden: a bare [hidden] rule would also reveal
-  // the no-match note and the hidden avatar fallback.
+
+
   assert.ok(noscript.includes(".card[hidden]{display:block!important}"));
   assert.ok(!/(^|})\[hidden\]\{/.test(noscript));
 });
@@ -569,10 +569,10 @@ test("mentions and hashtags are linkified, URLs are left whole", () => {
   assert.ok(html.includes('<a href="https://x.com/alice" rel="noreferrer noopener" target="_blank">'));
   assert.ok(html.includes('<a href="https://x.com/hashtag/Astro" rel="noreferrer noopener" target="_blank">'));
   assert.ok(html.includes('<a href="https://x.com/hashtag/日本語タグ" rel="noreferrer noopener" target="_blank">'));
-  // URL の中の # はハッシュタグとして拾わない。
+
   assert.ok(html.includes('<a href="https://example.com/path#frag" rel="noreferrer noopener" target="_blank">'));
   assert.ok(!html.includes("hashtag/frag"));
-  // メールアドレス風の @ は拾わない。
+
   const mail = renderHtml(
     {
       ...snapshot,
@@ -624,12 +624,12 @@ test("list page has keyword and author filters plus a site-like frame", () => {
   assert.ok(html.includes('class="site-header"'));
   assert.ok(html.includes('class="site-footer"'));
   assert.ok(html.includes("data-theme-toggle"));
-  // テーマはサイト本体と同じ localStorage キーで初期化する。
+
   assert.ok(html.includes('localStorage.getItem("theme")'));
 });
 
 test("list page footer year uses Asia/Tokyo, not UTC", () => {
-  // JST 2026-01-01 00:30 は UTC では 2025-12-31 15:30。UTC 年だと前年になる境界。
+
   assert.equal(toJstParts("2025-12-31T15:30:00.000Z").year, 2026);
   assert.equal(toJstParts("2025-12-31T14:59:59.000Z").year, 2025);
   const html = renderHtml(listSnapshot(1), RENDER_OPTIONS);
@@ -644,14 +644,14 @@ test("list page has a meta description", () => {
 
 test("list page theme toggle mirrors the main site toggle", () => {
   const html = renderHtml(listSnapshot(1), RENDER_OPTIONS);
-  // theme-color starts dark and follows the stored theme, like BaseLayout.
-  // 新パレットの --bg（--c-navy-900）に合わせる（#866）。
+
+
   assert.ok(html.includes('<meta name="theme-color" content="#1f2d40">'));
   assert.ok(html.includes("theme-toggle__icon--moon"));
   assert.ok(html.includes("theme-toggle__icon--sun"));
   assert.ok(html.includes('aria-label="Toggle theme"'));
-  // THEME_SCRIPT swaps the icon and label for the current theme and
-  // follows storage events, including a full clear (key === null).
+
+
   assert.ok(html.includes("Switch to light mode"));
   assert.ok(html.includes("Switch to dark mode"));
   assert.ok(html.includes("event.key !== \"theme\" && event.key !== null"));
@@ -843,23 +843,23 @@ function mediaSnapshot() {
 
 test("list page renders photos, videos, and gifs inside the card", () => {
   const html = renderHtml(mediaSnapshot(), RENDER_OPTIONS);
-  // 写真は遅延読み込みの img で、alt は本文から補う。
+
   assert.ok(
     html.includes(
       '<img class="card__media-item" src="https://pbs.twimg.com/media/photo.jpg" alt="写真の投稿です" width="1200" height="800" loading="lazy" decoding="async">',
     ),
   );
   assert.ok(html.includes('<div class="card__media card__media--1">'));
-  // 動画は poster 付きで、開くまで読み込まない。
+
   assert.ok(
     html.includes(
       '<video class="card__media-item" src="https://video.twimg.com/movie.mp4" poster="https://pbs.twimg.com/media/poster.jpg" width="1280" height="720" controls playsinline preload="none"',
     ),
   );
-  // GIF は無音ループでそのまま流す。
+
   assert.ok(html.includes("autoplay muted loop playsinline preload=\"metadata\""));
   assert.ok(html.includes('<div class="card__media card__media--2">'));
-  // mp4 が無い動画はプレビュー画像から投稿へ誘導する。
+
   assert.ok(
     html.includes(
       '<a class="card__media-link" href="https://x.com/alice/status/3" rel="noreferrer noopener" target="_blank"><img class="card__media-item" src="https://pbs.twimg.com/media/still.jpg"',
@@ -871,8 +871,8 @@ test("list page no longer carries the explanatory lead paragraph", () => {
   const html = renderHtml(mediaSnapshot(), RENDER_OPTIONS);
   assert.ok(!html.includes('class="lead"'));
   assert.ok(!html.includes("1日1回、朝9時以降の最初のアクセスで取り直します"));
-  // 件数表示のような UI 要素は残す。
-  // 件数と更新日時だけを出す（語は付けない）。
+
+
   assert.ok(!html.includes("件の投稿"));
 });
 
@@ -885,7 +885,7 @@ test("embed carries media data and renders it in the card", () => {
   assert.ok(code.includes("mediaNode"));
 });
 
-/* ---- 埋め込みの既定色（#887） ---- */
+
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -895,7 +895,7 @@ function blockVars(block) {
   );
 }
 
-/** `var()` と `color-mix(in srgb, ...)` だけを解く（global.css の役割変数で使う形）。 */
+
 function resolveColor(value, vars) {
   const text = String(value ?? "").trim();
   if (HEX.test(text)) return text.toLowerCase();
@@ -920,8 +920,8 @@ function resolveColor(value, vars) {
 
 test("埋め込みの既定色はサイトのパレット（文字・リンク・補助文字・枠）と一致する", async () => {
   const css = await readFile(new URL("../src/styles/global.css", import.meta.url), "utf8");
-  // 行頭の :root（パレット）, :root（ダーク）, :root.light の3ブロック。
-  // @media print の中の :root は字下げされているので拾わない。
+
+
   const blocks = [...css.matchAll(/^:root(\.light)?\s*\{([^}]*)\}/gm)];
   assert.equal(blocks.length, 3);
   const palette = blockVars(blocks[0][2]);

@@ -30,7 +30,7 @@ import {
 } from "../tools/obsidian-slytxt/src/lib/media.ts";
 import { classifyEmbedUrl, embedInsertion, embedLabel } from "../tools/obsidian-slytxt/src/lib/embed.ts";
 
-/* ---- slug・パス・ブランチ ---- */
+
 
 test("obsidian: slug は英数字とハイフンにし、作れないときは日付に落とす", () => {
   assert.equal(normalizeSlug("Hello World!", "2026-11-16"), "hello-world");
@@ -51,12 +51,12 @@ test("obsidian: カテゴリごとのパス・ブランチ・公開 URL", () => 
 });
 
 test("obsidian: 今日は JST で数える", () => {
-  // 2026-11-16T15:30Z は JST では 17日 00:30。
+
   assert.equal(todayInTokyo(new Date("2026-11-16T15:30:00.000Z")), "2026-11-17");
   assert.equal(todayInTokyo(new Date("2026-11-16T14:30:00.000Z")), "2026-11-16");
 });
 
-/* ---- frontmatter ---- */
+
 
 test("obsidian: frontmatter は固定順で書き、必要な値だけ引用する", () => {
   const yaml = serializeFrontmatter({
@@ -138,7 +138,7 @@ test("obsidian: 管理外の frontmatter キーは公開ファイルへそのま
   );
   assert.match(payload.content, /^adult: true$/m);
   assert.match(payload.content, /^memo: あとで読む$/m);
-  // 管理するキーはプラグインの値だけを1回書く。
+
   assert.equal(payload.content.match(/^title:/gm).length, 1);
   assert.equal(payload.content.match(/^published:/gm).length, 1);
 });
@@ -168,13 +168,13 @@ test("obsidian: 本文は frontmatter の後ろに1つ空行を置いて連結�
 
 test("obsidian: タイトルは本文の最初の行（見出し）をそのまま使う", () => {
   assert.equal(deriveTitle("与えた題名", "本文"), "与えた題名");
-  // 見出しは記号だけを落とし、中身は書き換えない。カテゴリでも変えない。
+
   assert.equal(deriveTitle("", "## 見出しの行\n次の行"), "見出しの行");
   assert.equal(deriveTitle("", "# H1 の見出し"), "H1 の見出し");
   assert.equal(deriveTitle("", "メモの書き出し"), "メモの書き出し");
   assert.equal(deriveTitle("", "**強調**の行"), "**強調**の行");
   assert.equal(deriveTitle("無題", ""), "無題");
-  // 先頭が埋め込み URL 行・画像だけの行でも、それをタイトルにしない（#774）。
+
   assert.equal(
     deriveTitle("", "https://www.youtube.com/watch?v=abcdefghijk\n\n本文です。"),
     "本文です。"
@@ -231,14 +231,14 @@ test("obsidian: 既存の公開日があれば引き継ぐ", () => {
   assert.equal(payload.frontmatter.title, "メモ");
 });
 
-/* ---- GitHub 連携 ---- */
+
 
 test("obsidian: 日本語の本文も base64 で往復する", () => {
   const encoded = toBase64("日本語の本文");
   assert.equal(Buffer.from(encoded, "base64").toString("utf8"), "日本語の本文");
 });
 
-/** GitHub API の代返。呼ばれた順に記録し、用意した応答を返す。 */
+
 function fakeGitHub(responses = {}) {
   const calls = [];
   const request = async ({ url, method, headers, body }) => {
@@ -366,7 +366,7 @@ test("obsidian: ファイル書き込みや PR 作成の失敗は GitHub のメ�
   );
 });
 
-/* ---- 自動マージ ---- */
+
 
 test("obsidian: PR に node_id があれば自動マージ（squash）を設定する", async () => {
   const gh = fakeGitHub({
@@ -378,7 +378,7 @@ test("obsidian: PR に node_id があれば自動マージ（squash）を設定�
       json: { html_url: "https://github.com/x/y/pull/9", number: 9, node_id: "PR_node_9" }
     }
   });
-  // GraphQL は REST のパス接頭辞が付かないので、fake の外側で受ける。
+
   const baseRequest = gh.request;
   const calls = [];
   const request = async (options) => {
@@ -417,7 +417,7 @@ test("obsidian: 自動マージの設定に失敗しても PR の結果は返す
   assert.equal(result.prNumber, 9);
 });
 
-/* ---- カバー画像のアップロード ---- */
+
 
 const UUID = "123e4567-e89b-42d3-a456-426614174000";
 
@@ -459,7 +459,7 @@ test("obsidian: カバーは PUT で上げ、返ってきた公開 URL を使う
   );
 });
 
-/* ---- 埋め込み URL ---- */
+
 
 test("obsidian: 埋め込み URL の種別判定はサイト側と揃える", () => {
   assert.equal(classifyEmbedUrl("https://www.youtube.com/watch?v=abcdefghijk")?.type, "youtube");
@@ -475,7 +475,7 @@ test("obsidian: 埋め込み URL の種別判定はサイト側と揃える", ()
   assert.equal(embedInsertion("https://example.com"), "\n\nhttps://example.com\n\n");
 });
 
-/* ---- 見出しタイトル・自動カバー・説明文（2026-11-24 本人の指摘） ---- */
+
 
 test("obsidian: 最初の見出しをタイトルに使い、本文からは除く", () => {
   const payload = preparePublish(
@@ -566,7 +566,7 @@ test("obsidian: 公開後の X 投稿はタイトルと記事 URL を入れた i
     xIntentUrl("新しい記事", "https://slytxt.dev/articles/tech/new-post/"),
     `https://twitter.com/intent/tweet?text=${encodeURIComponent("新しい記事")}&url=${encodeURIComponent("https://slytxt.dev/articles/tech/new-post/")}`
   );
-  // misc（Journal）はタイトルを持たないので、投稿文にも入れない。
+
   assert.equal(
     shareTarget("misc", "memo", "").xUrl,
     `https://twitter.com/intent/tweet?text=&url=${encodeURIComponent("https://slytxt.dev/articles/misc/memo/")}`
@@ -577,7 +577,7 @@ test("obsidian: 公開後の X 投稿はタイトルと記事 URL を入れた i
   });
 });
 
-/* ---- 公開後の状態（#936） ---- */
+
 
 test("obsidian: 公開後の状態はマージ・失敗・保留を見分ける", async () => {
   const merged = fakeGitHub({
@@ -610,7 +610,7 @@ test("obsidian: 公開後の状態はマージ・失敗・保留を見分ける"
 });
 
 test("obsidian: ci 以外のチェックが赤でも失敗とみなさない", async () => {
-  // Workers Builds: slytxt-feed は常に赤だが、必須チェックではない。
+
   const gh = fakeGitHub({
     "GET /pulls/9": { json: { merged: false, state: "open", head: { sha: "abc" } } },
     "GET /commits/abc/check-runs": {
