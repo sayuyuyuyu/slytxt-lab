@@ -24,7 +24,7 @@ const tags = tagCounts(await getAllEntries());
   <PageHeader title={`${section.title}${suffix}`} count={page.totalEntries} countLabel="entries" countLabelOne="entry" />
   <section class="listing" aria-label={`${section.title} listing`}>
     <div class="container">
-      <TagFilter tags={tags} basePath={basePath} />
+      {page.totalEntries > 0 && <TagFilter tags={tags} basePath={basePath} />}
       {page.entries.length > 0 ? (
         <div class="listing-list">
           {page.entries.map((entry) => <ArticleCard entry={entry} headingLevel="h2" />)}
