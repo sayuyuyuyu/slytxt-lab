@@ -227,6 +227,17 @@ test("site: 検索ページは廃止されている", async ({ page }) => {
   expect(response.status()).toBe(404);
 });
 
+test("site: 記事0件のカテゴリではタグ絞り込みを出さない", async ({ page }) => {
+  // 絞り込んでも行き先が無いので、0件のあいだは導線を出さない。
+  await page.goto(`${SITE_URL}/articles/tech/`);
+  await expect(page.locator(".empty-state")).toBeVisible();
+  await expect(page.locator("[data-tag-filter]")).toHaveCount(0);
+
+  // 記事があるカテゴリでは従来どおり出す。
+  await page.goto(`${SITE_URL}/articles/comic/`);
+  await expect(page.locator("[data-tag-filter]")).toBeVisible();
+});
+
 test("site: 記事一覧のタグで絞り込め、URL に残る", async ({ page }) => {
   await page.goto(`${SITE_URL}/articles/`);
   const chips = page.locator("[data-tag-filter] [data-tag-chip]");
