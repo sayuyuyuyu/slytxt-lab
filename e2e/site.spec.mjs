@@ -165,6 +165,7 @@ test("site: ヘッダーの検索はページ遷移なしで開き、Esc で閉�
   await expect(dialog).toBeVisible();
   await expect(open).toHaveAttribute("aria-expanded", "true");
   await expect(open).toHaveAttribute("aria-controls", "search-panel");
+  await expect(open).toHaveAttribute("aria-label", "Search");
   await expect(dialog).toHaveAttribute("role", "dialog");
   await expect(dialog).toHaveAttribute("aria-label", "Search");
 
@@ -208,6 +209,7 @@ test("site: 検索ページは廃止されている", async ({ page }) => {
 test("site: 記事一覧のタグで絞り込め、URL に残る", async ({ page }) => {
   await page.goto(`${SITE_URL}/articles/`);
   const chips = page.locator("[data-tag-filter] [data-tag-chip]");
+  await expect(page.locator("[data-tag-filter]")).toHaveAttribute("aria-label", "Filter by tag");
   await expect(chips.first()).toBeVisible();
   const cards = page.locator("[data-tag-entry]");
   const total = await cards.count();
