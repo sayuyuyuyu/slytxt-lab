@@ -1796,6 +1796,8 @@ html.konami-on .site-main {
   .skip-link,
   .toc,
   .article-nav,
+  .tag-filter,
+  .tag-filter__empty,
   .pagination,
   .feed-more,
   .breadcrumbs,
