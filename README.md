@@ -15,10 +15,13 @@
 ```bash
 pnpm install
 pnpm dev            # 開発サーバー
+pnpm run preflight  # 型・テスト・UI 文字（ビルドは含めない）
 pnpm run verify     # 型チェック・テスト・ビルド・生成物のリンク検証
 ./scripts/verify.sh # 同じ検証。pnpm が無い環境では node_modules の実行ファイルで代用する
 pnpm test:e2e       # Playwright で主要フローを確認（手順は e2e/README.md）
 ```
+
+`pnpm run preflight`（`scripts/preflight.sh`）は編集直後の確認用で、型・テスト・UI 文字をまとめて回す。ビルドと生成物の検証は含めないため、公開前の最終確認は `pnpm run verify` で行う。
 
 検索インデックス（Pagefind）は `pnpm build` のときに `dist/pagefind` へ生成されるので、検索の動作確認はビルド後に `pnpm preview` で行います。本番 URL は環境変数 `SITE_URL`（既定は `https://slytxt.dev`）で指定します。
 
