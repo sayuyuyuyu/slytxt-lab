@@ -9,6 +9,14 @@ export { wrapText } from "./og-wrap";
 const WIDTH = 1200;
 const HEIGHT = 630;
 
+/** 現行サイトのパレット（src/styles/global.css の明地テーマ）。 */
+const BG = "#f2f2f2";
+const TEXT = "#1f2d40";
+const MUTED = "#515d73";
+const ACCENT = "#025959";
+
+const FONT = "Hiragino Sans, Noto Sans JP, sans-serif";
+
 /** OG 画像の寸法。BaseLayout の og:image:width / og:image:height と生成側を一致させるための公開定数。 */
 export const OG_IMAGE_WIDTH = WIDTH;
 export const OG_IMAGE_HEIGHT = HEIGHT;
@@ -19,7 +27,10 @@ export function renderOgPng(options: {
   category?: keyof typeof categoryLabels;
 }): Uint8Array {
   const titleLines = wrapText(options.title);
-  const category = options.category ? categoryLabels[options.category] : site.name;
+  const eyebrow = options.category ? categoryLabels[options.category] : null;
+  const footer = options.date ? `${formatDate(options.date)} / ${site.name}` : site.description;
+  // 行数が少ないときは、タイトルの塊が上に寄りすぎないよう下げる（最大3行）。
+  const titleTop = 250 + ((3 - titleLines.length) * 76) / 2;
   const titleSpans = titleLines
     .map(
       (line, index) =>
@@ -27,28 +38,12 @@ export function renderOgPng(options: {
     )
     .join("");
 
-  const footer = options.date ? `${formatDate(options.date)} / ${site.name}` : site.description;
   const svg = `<svg width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <radialGradient id="glow" cx="14%" cy="-10%" r="90%">
-      <stop offset="0" stop-color="#11d9d9" stop-opacity="0.22"/>
-      <stop offset="1" stop-color="#11d9d9" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">
-      <path d="M34 0H0V34" fill="none" stroke="#2c3b59" stroke-width="1"/>
-    </pattern>
-  </defs>
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="#1f2d40"/>
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#grid)"/>
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#glow)"/>
-  <rect x="60" y="56" width="1080" height="518" rx="10" fill="#2c3b59" stroke="#515d73"/>
-  <circle cx="96" cy="90" r="7" fill="#f2c5bb"/>
-  <circle cx="120" cy="90" r="7" fill="#f2d7b6"/>
-  <circle cx="144" cy="90" r="7" fill="#11d9d9"/>
-  <text x="100" y="152" fill="#11d9d9" font-size="26" font-family="Menlo, Consolas, monospace">$ ~/${escapeXml(category)}</text>
-  <text x="100" y="280" fill="#f2f2f2" font-size="56" font-weight="600" font-family="Hiragino Sans, Noto Sans JP, sans-serif">${titleSpans}</text>
-  <text x="100" y="520" fill="#f2d7b6" font-size="24" font-family="Menlo, Consolas, monospace">${escapeXml(footer)}</text>
-  <text x="1048" y="520" fill="#11d9d9" font-size="24" font-family="Menlo, Consolas, monospace">█</text>
+  <rect width="${WIDTH}" height="${HEIGHT}" fill="${BG}"/>
+  ${eyebrow ? `<text x="100" y="140" fill="${ACCENT}" font-size="26" font-family="${FONT}">${escapeXml(eyebrow)}</text>` : ""}
+  <text x="100" y="${titleTop}" fill="${TEXT}" font-size="56" font-weight="600" font-family="${FONT}">${titleSpans}</text>
+  <rect x="100" y="466" width="120" height="3" fill="${ACCENT}"/>
+  <text x="100" y="524" fill="${MUTED}" font-size="24" font-family="${FONT}">${escapeXml(footer)}</text>
 </svg>`;
 
   return new Resvg(svg, {
