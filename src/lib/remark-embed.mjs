@@ -83,7 +83,6 @@ export function linkCardHtml({ url, ogp }) {
   try {
     host = new URL(url).host;
   } catch {
-    // URL として読めない場合はそのまま出す（到達しないはず）。
   }
   const title = ogp?.title?.trim() || url;
   const description = ogp?.description?.trim()

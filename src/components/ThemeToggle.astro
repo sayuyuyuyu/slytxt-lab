@@ -32,7 +32,6 @@ import Icon from "./Icon.astro";
       try {
         localStorage.setItem("theme", nextTheme);
       } catch {
-        // Ignore storage errors so the toggle still works for the current page.
       }
       setIcon();
     });

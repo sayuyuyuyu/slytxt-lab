@@ -52,7 +52,6 @@ const { storageKey = "adult-content-consent" } = Astro.props;
         try {
           localStorage.setItem(key, "true");
         } catch {
-          // Ignore storage errors; the current page can still be unlocked.
         }
         unlock(true);
       });
