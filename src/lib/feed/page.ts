@@ -125,18 +125,18 @@ export async function handleFeedPage(context: PagesContext<FeedEnv>): Promise<Re
 
 /**
  * トップページの最新フィード。記事一覧は静的のまま、フィードの枠だけを
- * D1 から差し込む。/feed/ と違い、D1 が読めなくてもトップ全体は返し、
- * フィードの枠にだけ状態を出す。
+ * D1 から差し込む。投稿が0件のときと D1 が読めないときは、どちらも区画ごと
+ * 取り除いて空の枠を残さない（/feed/ 側は失敗を 503 で返すので、そちらで気づける）。
  */
 export async function handleHomeFeed(context: PagesContext<FeedEnv>): Promise<Response> {
-  // null は「投稿が0件」。区画ごと出さない（Articles / Projects の0件時と同じ扱い）。
+  // null は「出す区画が無い」。0件と D1 失敗のどちらもここに倒す。
   let items: string | null;
   try {
     const { posts } = await readFeedPage(context.env.FEED, { limit: HOME_FEED_SIZE });
     items = posts.length === 0 ? null : renderFeedItems(posts);
   } catch (error) {
     console.error("feed: トップページの D1 読み取りに失敗しました", error);
-    items = "";
+    items = null;
   }
 
   const result = await readShell(context, HOME_SHELL_PATH, "トップページ");

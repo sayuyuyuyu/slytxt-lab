@@ -452,7 +452,7 @@ test("feed: トップページは投稿が0件ならフィードの区画ごと�
   assert.ok(!body.includes("feed:section"));
 });
 
-test("feed: トップページは D1 が読めなくても全体を返し、枠にだけ状態を出す", async () => {
+test("feed: トップページは D1 が読めなくても全体を返し、フィードの区画ごと取り除く", async () => {
   const broken = {
     prepare() {
       throw new Error("D1_ERROR: no such table: feed_posts");
@@ -461,15 +461,17 @@ test("feed: トップページは D1 が読めなくても全体を返し、枠�
   const response = await handleHomeFeed(
     fakeContext({
       db: broken,
-      shell: `<main>${FEED_START}fallback${FEED_END}</main>`,
+      shell: `<main><!--feed:section:start--><section id="feed-title">Feed</section>${FEED_START}fallback${FEED_END}<!--feed:section:end--><p>articles</p></main>`,
       url: "https://slytxt.dev/",
       shellPath: "/index.html"
     })
   );
   assert.equal(response.status, 200);
   const body = await response.text();
-  assert.ok(!body.includes("フィードを読み込めませんでした"));
+  assert.ok(!body.includes("feed:section"));
+  assert.ok(!body.includes('id="feed-title"'));
   assert.ok(!body.includes("fallback"));
+  assert.ok(body.includes("<p>articles</p>"));
 });
 
 test("feed: 投稿があるのにトップページの目印が無ければ 500 を返す", async () => {
