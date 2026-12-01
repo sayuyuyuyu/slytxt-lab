@@ -15,8 +15,8 @@ const recent = articles.slice(0, 6);
   <section class="section" aria-labelledby="recent-title" data-motion>
     <div class="container">
       <div class="section-head">
-        <h2 id="recent-title">Articles</h2>
-        <div class="section-links"><a class="link-button link-button--icon" href="/articles/" aria-label="Articles"><Icon name="arrow-up-right" /></a><a class="link-button" href="/rss.xml">RSS <Icon name="arrow-up-right" /></a></div>
+        <h2 id="recent-title"><a href="/articles/">Articles</a></h2>
+        <div class="section-links"><a class="link-button" href="/rss.xml">RSS <Icon name="arrow-up-right" /></a></div>
       </div>
       <div class="listing-list">{recent.map((entry) => <ArticleCard entry={entry} />)}</div>
     </div>
@@ -29,8 +29,7 @@ const recent = articles.slice(0, 6);
   <section class="section" aria-labelledby="feed-title" data-motion>
     <div class="container">
       <div class="section-head">
-        <h2 id="feed-title">Feed</h2>
-        <a class="link-button link-button--icon" href="/feed/" aria-label="Feed"><Icon name="arrow-up-right" /></a>
+        <h2 id="feed-title"><a href="/feed/">Feed</a></h2>
       </div>
       <div class="feed feed--home" data-pagefind-ignore>
         <!--feed:start--><!--feed:end-->
@@ -43,8 +42,7 @@ const recent = articles.slice(0, 6);
   <section class="section" aria-labelledby="projects-title" data-motion>
     <div class="container">
       <div class="section-head">
-        <h2 id="projects-title">Projects</h2>
-        <a class="link-button link-button--icon" href="/projects/" aria-label="Projects"><Icon name="arrow-up-right" /></a>
+        <h2 id="projects-title"><a href="/projects/">Projects</a></h2>
       </div>
       <div class="project-grid">{projects.slice(0, 4).map((entry) => <ProjectCard entry={entry} />)}</div>
     </div>

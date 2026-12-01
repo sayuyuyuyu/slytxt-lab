@@ -46,7 +46,6 @@
   --accent-red: color-mix(in srgb, var(--c-peach-200) 88%, var(--c-navy-900));
   --grid: color-mix(in srgb, var(--c-cyan-400) 6%, transparent);
   --glow: color-mix(in srgb, var(--c-cyan-400) 35%, transparent);
-  --scan: color-mix(in srgb, var(--c-cyan-400) 5%, transparent);
   --shadow: color-mix(in srgb, var(--c-navy-900) 55%, transparent);
   /* 文字サイズは DADS の Standard スケール（14 / 16 / 18 / 20 / 24 / 28 / 32 / 36px）。
      本文 16px、付随情報 14px。14px 未満は使わない（#854）。 */
@@ -99,7 +98,6 @@
   --accent-red: color-mix(in srgb, var(--c-peach-200) 34%, var(--c-navy-900));
   --grid: color-mix(in srgb, var(--c-teal-900) 8%, transparent);
   --glow: color-mix(in srgb, var(--c-teal-600) 25%, transparent);
-  --scan: color-mix(in srgb, var(--c-teal-900) 5%, transparent);
   --shadow: color-mix(in srgb, var(--c-navy-900) 18%, transparent);
 }
 * {
@@ -132,34 +130,6 @@ body {
   font: 1rem/1.8 var(--font-body);
   text-rendering: optimizeLegibility;
   overflow-wrap: anywhere;
-}
-/* A slow scanline drifting down the viewport. */
-body::after {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 34vh;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    var(--scan) 48%,
-    color-mix(in srgb, var(--accent) 7%, transparent) 50%,
-    var(--scan) 52%,
-    transparent
-  );
-  animation: scanline 9s linear infinite;
-}
-@keyframes scanline {
-  from {
-    transform: translateY(-36vh);
-  }
-  to {
-    transform: translateY(136vh);
-  }
 }
 a {
   color: inherit;
@@ -436,6 +406,10 @@ html.light .theme-toggle__icon--sun {
   .menu-button[hidden] {
     display: inline-flex !important;
   }
+  /* モバイルは子項目を常に並べるので、開閉の矢印は出さない。 */
+  .site-menu__toggle {
+    display: none;
+  }
 }
 
 @media (min-width: 900px) {
@@ -472,7 +446,8 @@ html.light .theme-toggle__icon--sun {
     padding: 0;
     display: flex;
     align-items: center;
-    gap: 18px;
+    /* 項目の間隔をそろえる。グループの境目だけ広いと並びが崩れて見える。 */
+    gap: 2px;
   }
   .site-menu__group {
     display: flex;
@@ -504,6 +479,43 @@ html.light .theme-toggle__icon--sun {
   }
   .site-menu > nav > .site-menu__group > ul > li {
     position: relative;
+    /* ホバー中に下のメニューへポインタを移すとき、間の余白で閉じないよう
+       当たり判定だけ下へ伸ばす（見た目の高さは変えない）。 */
+    padding-bottom: 12px;
+    margin-bottom: -12px;
+  }
+  .site-menu__item {
+    display: inline-flex;
+    align-items: center;
+  }
+  .site-menu__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* 矢印の分だけ項目が広がらないよう、右の余白に重ねる。 */
+    width: 18px;
+    height: 32px;
+    margin: 0 -4px 0 -8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .site-menu__toggle:hover {
+    color: var(--accent-strong);
+  }
+  .site-menu__toggle .icon {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.2s ease;
+  }
+  .site-menu li[data-pinned="true"] > .site-menu__item .site-menu__toggle {
+    color: var(--accent-strong);
+  }
+  .site-menu li[data-pinned="true"] > .site-menu__item .site-menu__toggle .icon {
+    transform: rotate(180deg);
   }
   .site-menu ul.site-menu__sub {
     display: none;
@@ -526,8 +538,9 @@ html.light .theme-toggle__icon--sun {
     padding: 6px 8px;
     color: var(--text-muted);
   }
+  /* ホバーと、開いたまま固定したとき（キーボードで辿ったときも JS が固定する）。 */
   .site-menu li:hover > ul.site-menu__sub,
-  .site-menu li:focus-within > ul.site-menu__sub {
+  .site-menu li[data-pinned="true"] > ul.site-menu__sub {
     display: block;
   }
 }
@@ -547,6 +560,12 @@ html.light .theme-toggle__icon--sun {
   color: var(--accent-strong);
 }
 
+.section-head h2 a {
+  text-decoration: none;
+}
+.section-head h2 a:hover {
+  text-decoration: underline;
+}
 .page-title,
 .section-head h2 {
   margin: 0;
@@ -1754,9 +1773,6 @@ html.konami-on .site-main {
   ::view-transition-new(root) {
     animation: none;
   }
-  body::after {
-    display: none;
-  }
   *,
   *::before,
   *::after {
@@ -1798,7 +1814,6 @@ html.konami-on .site-main {
     background: var(--c-white-100);
     color: var(--c-navy-900);
   }
-  body::after,
   .site-footer::before {
     display: none !important;
   }
