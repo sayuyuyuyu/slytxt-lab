@@ -1,0 +1,88 @@
+#!/bin/sh
+
+set -eu
+
+cd "$(dirname "$0")/.."
+
+usage() {
+  printf '%s\n' \
+    "usage: scripts/land.sh <pr-number>" \
+    "" \
+    "PR を squash マージ（auto-merge）し、マージ後に Issue を閉じて" \
+    "ローカルブランチを消します。マージ済みの PR には何もせず成功します。" \
+    "" \
+    "対応 Issue は PR 本文の Closes #番号 か、ブランチ名の issue-番号 から判定します。" \
+    "環境変数 LAND_TIMEOUT_SECONDS でマージ待ちの上限秒数を変えられます（既定 1800）。"
+}
+
+case "${1:-}" in
+  --help|-h)
+    usage
+    exit 0
+    ;;
+  "")
+    usage >&2
+    exit 2
+    ;;
+esac
+
+number="${1}"
+
+state="$(gh pr view "$number" --json state --jq .state 2>/dev/null || true)"
+if [ -z "$state" ]; then
+  echo "PR #$number が見つかりません" >&2
+  exit 1
+fi
+
+if [ "$state" = "CLOSED" ]; then
+  echo "PR #$number はマージされずに閉じています" >&2
+  exit 1
+fi
+
+if [ "$state" != "MERGED" ]; then
+  auto="$(gh pr view "$number" --json autoMergeRequest --jq 'if .autoMergeRequest == null then "off" else "on" end')"
+  if [ "$auto" = "off" ]; then
+    scripts/merge-pr.sh "$number"
+  fi
+
+  timeout="${LAND_TIMEOUT_SECONDS:-1800}"
+  deadline=$(( $(date +%s) + timeout ))
+  while true; do
+    state="$(gh pr view "$number" --json state --jq .state 2>/dev/null || true)"
+    if [ "$state" = "MERGED" ]; then
+      break
+    fi
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      echo "PR #$number が $timeout 秒以内にマージされませんでした" >&2
+      exit 1
+    fi
+    sleep 15
+  done
+fi
+
+echo "PR #$number はマージ済みです"
+
+issue="$(gh pr view "$number" --json body,headRefName --jq '((.body // "") | capture("(?i)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\\s+#(?<n>[0-9]+)") | .n) // ((.headRefName // "") | capture("(?:^|[-_/])issue[-_](?<n>[0-9]+)(?:[-_]|$)") | .n)')"
+
+if [ -n "$issue" ]; then
+  issue_state="$(gh issue view "$issue" --json state --jq .state 2>/dev/null || true)"
+  if [ "$issue_state" = "OPEN" ]; then
+    gh issue close "$issue"
+    echo "Issue #$issue を閉じました"
+  else
+    echo "Issue #$issue はすでに閉じています"
+  fi
+else
+  echo "対応 Issue が見つかりませんでした"
+fi
+
+branch="$(gh pr view "$number" --json headRefName --jq .headRefName)"
+if [ -n "$branch" ] && [ "$branch" != "main" ]; then
+  if git show-ref --verify --quiet "refs/heads/$branch"; then
+    if git branch -D "$branch" 2>/dev/null; then
+      echo "ローカルブランチ $branch を消しました"
+    else
+      echo "ローカルブランチ $branch を消せませんでした（作業中の場合があります）"
+    fi
+  fi
+fi

@@ -34,4 +34,5 @@
 - キューは `muse-overnight` ラベルの Issue。1 Issue = 1 PR。
 - 検証は `pnpm verify`（pnpm が無ければ `./scripts/verify.sh`）。UI を変えたら `pnpm test:e2e` も実行する。CI でも `e2e` ジョブが同じものを回す。
 - `ci` が通ったら `./scripts/merge-pr.sh <PR番号>` で squash merge する（main の取り込み直しと ci 待ちを含む）。`Workers Builds: slytxt-feed` は常に赤だが必須ではない。手順の詳細は `~/.agents/skills/issue-loop/SKILL.md` に従う。
+- ループの手順と停止条件は `docs/agent-loop.md`。キュー取得は `scripts/queue.sh`、環境確認は `scripts/harness-check.sh`、マージから Issue close までは `scripts/land.sh`。
 - 記事本文を書くときは `~/.agents/skills/slytxt-writing/SKILL.md` に従う。
