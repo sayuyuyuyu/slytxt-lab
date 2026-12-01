@@ -219,6 +219,24 @@ test("site: 記事一覧のタグで絞り込め、URL に残る", async ({ page
   await expect.poll(() => new URL(page.url()).searchParams.get("tag")).toBeNull();
 });
 
+test("site: 印刷時はタグ絞り込みを出さない", async ({ page }) => {
+  await page.goto(`${SITE_URL}/articles/`);
+  const filter = page.locator("[data-tag-filter]");
+  const empty = page.locator("[data-tag-empty]");
+  await expect(filter).toBeVisible();
+
+  // 0件の案内は普段 hidden。印刷ではスタイル側で消えることを見る。
+  await empty.evaluate((el) => el.removeAttribute("hidden"));
+  await expect(empty).toBeVisible();
+
+  await page.emulateMedia({ media: "print" });
+  await expect(filter).toBeHidden();
+  await expect(empty).toBeHidden();
+
+  await page.emulateMedia({ media: "screen" });
+  await expect(filter).toBeVisible();
+});
+
 test("site: カードのタグはタグ専用ページではなく絞り込んだ一覧へ行く", async ({ page }) => {
   await page.goto(`${SITE_URL}/`);
   const tag = page.locator(".entry-card .tag").first();
