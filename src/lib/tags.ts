@@ -47,21 +47,6 @@ export function tagFilterPath(basePath: string, tag: string): string {
   return `${base}?tag=${encodeURIComponent(slugifyTag(tag))}`;
 }
 
-export function collectTags(entries: TaggedEntry[]): Map<string, string> {
-  const tags = new Map<string, string>();
-
-  for (const entry of entries) {
-    for (const tag of entry.data.tags) {
-      const slug = slugifyTag(tag);
-      if (slug === "") continue;
-      if (!tags.has(slug)) {
-        tags.set(slug, tag);
-      }
-    }
-  }
-
-  return tags;
-}
 
 /** タグごとの件数（多い順、同数は名前順）。一覧の絞り込みに出す（#881）。 */
 export function tagCounts(entries: TaggedEntry[]): { slug: string; label: string; count: number }[] {

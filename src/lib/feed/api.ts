@@ -12,6 +12,7 @@ import { createFeedPost, decodeFeedCursor, deleteFeedPost, readFeedPage } from "
 import {
   IMAGE_TYPES,
   MAX_BODY_LENGTH,
+  MAX_IMAGE_BYTES,
   MEDIA_KEY,
   feedMediaKey,
   feedPostId,
@@ -22,8 +23,6 @@ import {
 } from "./compose.ts";
 import { FEED_PAGE_SIZE, type FeedDatabase, type FeedEnv, type FeedPost } from "./types.ts";
 
-/** 画像1枚の上限（8MB）。 */
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 /** OGP を読む HTML の上限。巨大なページを丸ごと読まない。 */
 const MAX_HTML_BYTES = 300 * 1024;
 /** リンク先の取得は5秒で諦める。投稿を待たせすぎない。 */

@@ -859,14 +859,6 @@ html.light .theme-toggle__icon--sun {
   border-top: 1px solid var(--border);
   color: var(--text-muted);
 }
-.empty-state p {
-  margin: 0;
-}
-.empty-state p + p,
-.empty-state__title + p {
-  margin-top: 6px;
-  font-size: 0.875rem;
-}
 .empty-state__title {
   margin-top: 6px;
   font-size: 0.875rem;
@@ -1502,9 +1494,6 @@ html.js .adult-gate[data-locked="true"] {
   align-items: center;
   min-height: 36px;
   text-decoration: none;
-}
-.muted {
-  color: var(--text-muted);
 }
 .sr-only {
   position: absolute;

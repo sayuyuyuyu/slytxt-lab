@@ -40,7 +40,6 @@ export type FeedDatabase = {
 export type FeedStatement = {
   bind(...values: unknown[]): FeedStatement;
   all<T = unknown>(): Promise<{ results?: T[] }>;
-  first<T = unknown>(): Promise<T | null>;
   run(): Promise<unknown>;
 };
 

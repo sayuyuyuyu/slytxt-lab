@@ -2,6 +2,7 @@
  * 短文フィードの読み書き。SQL はここに閉じ込め、行とドメイン型の対応も
  * このファイルで行う（表示側は FeedPost だけを知っていればよい）。
  */
+import { FEED_PAGE_SIZE } from "./types.ts";
 import type { FeedDatabase, FeedImage, FeedLink, FeedPost, FeedRow } from "./types.ts";
 
 /** 一覧の並びは投稿時刻の降順。同時刻は ID の降順で安定させる。 */
@@ -102,7 +103,7 @@ export async function listFeedPosts(
   db: FeedDatabase,
   { before = null, beforeId = null, limit }: ListOptions = {}
 ): Promise<FeedPost[]> {
-  const size = limit ?? 20;
+  const size = limit ?? FEED_PAGE_SIZE;
   const { results } = await db
     .prepare(LIST_SQL)
     .bind(before, size + 1, beforeId)
@@ -117,7 +118,7 @@ export async function readFeedPage(
 ): Promise<{ posts: FeedPost[]; nextBefore: string | null }> {
   if (!db) return { posts: [], nextBefore: null };
   const rows = await listFeedPosts(db, options);
-  const size = options.limit ?? 20;
+  const size = options.limit ?? FEED_PAGE_SIZE;
   const posts = rows.slice(0, size);
   // ページ末尾の投稿そのものをカーソルにする。時刻が同じ投稿が次にあっても、
   // ID まで比べるので漏れず、重複もしない。
