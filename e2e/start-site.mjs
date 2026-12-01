@@ -43,6 +43,22 @@ await writeFile(
   ].join("\n")
 );
 
+// Projects のカード（stretched link）を確認するための記事。
+await writeFile(
+  path.join(target, "src", "content", "projects", "e2e-project.md"),
+  [
+    "---",
+    "title: E2E プロジェクト",
+    "description: E2E 用のプロジェクト。",
+    "started: 2026-11-01",
+    "status: active",
+    "tags:",
+    "  - E2E",
+    "---",
+    ""
+  ].join("\n")
+);
+
 const bin = (name) => path.join(root, "node_modules", ".bin", name);
 execFileSync(bin("astro"), ["build", "--force"], { cwd: target, stdio: "inherit" });
 execFileSync(bin("pagefind"), ["--site", "dist", "--glob", "**/*.html"], {
