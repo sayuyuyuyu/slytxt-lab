@@ -65,7 +65,7 @@ test("preview truncation is by code point and adds an ellipsis only when cut", (
   assert.equal(getEntryPreview(entry({ body: exact })), exact);
   const over = "あ".repeat(91);
   assert.equal(getEntryPreview(entry({ body: over })), `${"あ".repeat(90)}…`);
-  // An emoji at the boundary must not be split into a lone surrogate.
+
   const emojiBody = `${"a".repeat(89)}😀${"b".repeat(10)}`;
   assert.equal(
     getEntryPreview(entry({ body: emojiBody })),
@@ -92,8 +92,8 @@ test("description falls back when the explicit description equals the display ti
     getEntryDescription(sameAsTitle),
     "本文の書き出しで、タイトルとは別の文",
   );
-  // Title-less entry whose preview is the display title: preview must not
-  // be reused as the description.
+
+
   const titleFromBody = entry({ body: "短いメモ" });
   assert.equal(getEntryDisplayTitle(titleFromBody), "短いメモ");
   assert.equal(getEntryDescription(titleFromBody), undefined);

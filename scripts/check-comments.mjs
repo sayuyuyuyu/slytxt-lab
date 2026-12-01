@@ -240,7 +240,7 @@ async function walk(dir, out = []) {
 
 async function collectTargets() {
   const targets = [];
-  for (const dir of ["src", "functions", "scripts", "db", ".github"]) {
+  for (const dir of ["src", "functions", "scripts", "db", ".github", "tests", "e2e"]) {
     for (const file of await walk(path.join(root, dir))) targets.push(file);
   }
   const toolsDir = path.join(root, "tools");

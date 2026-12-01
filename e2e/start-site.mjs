@@ -1,9 +1,4 @@
-/**
- * E2E 用にサイトをローカル起動する。
- * scripts/prepare-ui-fixture.mjs と同じ流儀で、使い捨てコピーに
- * 埋め込み確認用の記事を足してビルドし、astro preview で配信する。
- * 実コンテンツとチェックアウトには触れない。
- */
+
 import { execFileSync, spawn } from "node:child_process";
 import { cp, mkdir, mkdtemp, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -23,8 +18,8 @@ for (const collection of ["tech", "misc", "comic", "game", "anime", "projects"])
   await mkdir(path.join(target, "src", "content", collection), { recursive: true });
 }
 
-// 埋め込み確認用の記事。本文に単独行で置いた Spotify の URL が
-// 公開側（remark-embed）でプレイヤーになることを E2E で見る。
+
+
 await writeFile(
   path.join(target, "src", "content", "comic", "e2e-embed.md"),
   [
@@ -43,7 +38,7 @@ await writeFile(
   ].join("\n")
 );
 
-// Projects のカード（stretched link）を確認するための記事。
+
 await writeFile(
   path.join(target, "src", "content", "projects", "e2e-project.md"),
   [
@@ -66,9 +61,9 @@ execFileSync(bin("pagefind"), ["--site", "dist", "--glob", "**/*.html"], {
   stdio: "inherit"
 });
 
-// `--ignore-lock` は必須。Astro 7 はエージェント配下で `astro preview` を
-// 自動的にデーモン化するため、付けないとこのプロセスが即座に 0 で終了し、
-// Playwright の webServer が「exited early」で落ちる（CI では再現しない）。
+
+
+
 const child = spawn(bin("astro"), ["preview", "--port", "4321", "--host", "127.0.0.1", "--ignore-lock"], {
   cwd: target,
   stdio: "inherit"

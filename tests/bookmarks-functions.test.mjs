@@ -153,7 +153,7 @@ test("connect redirects to the X authorize page and stores the state", async () 
   assert.match(location.searchParams.get("scope"), /bookmark\.read/);
   const state = location.searchParams.get("state");
   assert.ok(state);
-  // KV のキー形式は変えない（connect と callback が共有定義を参照する）。
+
   assert.equal(STATE_KEY, "oauth:");
   assert.ok(await store.get(`${STATE_KEY}${state}`), "PKCE verifier is stored under the state");
 });
@@ -197,15 +197,15 @@ test("callback page follows the stored site theme instead of the OS setting", as
     context({ url: "https://slytxt.dev/api/bookmarks/callback?code=abc&state=x", env }),
   );
   const html = await response.text();
-  // theme-color starts dark and the init script follows localStorage, like the list page.
+
   assert.ok(html.includes('<meta name="theme-color" content="#1f2d40">'));
   assert.ok(html.includes('localStorage.getItem("theme")==="light"'));
   assert.ok(html.includes('classList.toggle("light",isLight)'));
-  // Light colors apply only under :root.light, never from the OS setting.
+
   assert.ok(html.includes(":root.light body{background:#f2f2f2;color:#1f2d40}"));
   assert.ok(html.includes(":root.light a{color:#025959}"));
   assert.ok(!html.includes("prefers-color-scheme"));
-  // Print rules stay after the light rules so print colors win in both themes.
+
   assert.ok(html.indexOf(":root.light a") < html.indexOf("@media print"));
 });
 

@@ -28,10 +28,10 @@ test("site: メニューが開閉でき、リンクで遷移できる（iOS の�
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await expect(menu).toBeVisible();
 
-  // iOS Safari ではトグルのタップでフォーカスがボタンへ移らず、メニュー内の
-  // リンクから relatedTarget=null でフォーカスが外れる。その後に click が
-  // ボタンへ届くため、この順序でも「閉じる」が成立することを担保する
-  // （以前は focusout で先に閉じてから click が開き直し、反応しなくなった）。
+
+
+
+
   await page.evaluate(() => {
     document.activeElement?.dispatchEvent(
       new FocusEvent("focusout", { bubbles: true, relatedTarget: null })
@@ -77,19 +77,19 @@ test("site: PC 幅のカテゴリはクリックで開いたまま固定でき�
   const toggle = page.locator("[data-menu-toggle]");
   const link = page.locator('#site-menu nav[aria-label="Main"]').getByRole("link", { name: "Articles" });
 
-  // ホバーで開き、離すと閉じる。
+
   await link.hover();
   await expect(sub).toBeVisible();
   await page.mouse.move(900, 500);
   await expect(sub).toBeHidden();
 
-  // 矢印を押すと、ポインタを離しても開いたままになる。
+
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await page.mouse.move(900, 500);
   await expect(sub).toBeVisible();
 
-  // Esc で閉じ、矢印へフォーカスが戻る。
+
   await page.keyboard.press("Escape");
   await expect(sub).toBeHidden();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -120,20 +120,20 @@ test("site: 幅をまたがない resize ではメニューの開閉状態が変
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await expect(menu).toBeVisible();
 
-  // iOS Safari はスクロールでアドレスバーが縮むたびに resize を出す。
-  // 幅は 900px をまたいでいないので、開いたままにする。
+
+
   const size = page.viewportSize();
   await page.setViewportSize({ width: size.width, height: size.height - 80 });
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await expect(menu).toBeVisible();
 
-  // resize イベント単体でも閉じない。
+
   await page.evaluate(() => window.dispatchEvent(new Event("resize")));
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await expect(menu).toBeVisible();
 });
 
-/** 遷移先のパス（日本語は URL では percent-encode される）。 */
+
 async function expectPath(page, href) {
   const expected = new URL(href, SITE_URL).pathname;
   await expect.poll(() => new URL(page.url()).pathname).toBe(expected);
@@ -145,7 +145,7 @@ test("site: 記事一覧のカードは余白を押しても記事へ遷移す�
   await expect(card).toBeVisible();
   const href = await card.locator(".entry-card__title a").getAttribute("href");
 
-  // タイトルではなく、カードの左上の余白を押す（全体がリンクになっている）。
+
   const box = await card.boundingBox();
   await page.mouse.click(box.x + 6, box.y + 6);
   await expectPath(page, href);
@@ -157,7 +157,7 @@ test("site: Projects のカードは余白を押しても詳細へ遷移する",
   await expect(card).toBeVisible();
   const href = await card.locator(".project-card__title a").getAttribute("href");
 
-  // タイトルではなく、カードの左上の余白を押す（全体がリンクになっている）。
+
   const box = await card.boundingBox();
   await page.mouse.click(box.x + 6, box.y + 6);
   await expectPath(page, href);
@@ -188,11 +188,11 @@ test("site: skip-link は普段隠れていて、キーボードの Tab でだ�
 
   expect(await isOffscreen()).toBe(true);
 
-  // ブラウザがリロード後にフォーカスを戻す場合を想定（キーボード操作ではない）。
+
   await page.evaluate(() => document.querySelector(".skip-link").focus());
   expect(await isOffscreen()).toBe(true);
 
-  // キーボードで辿ったときは出て、本文へスキップできる。
+
   await page.goto(`${SITE_URL}/`);
   await page.keyboard.press("Tab");
   await expect(skip).toBeFocused();
@@ -216,13 +216,13 @@ test("site: ヘッダーの検索はページ遷移なしで開き、Esc で閉�
   await expect(dialog).toHaveAttribute("role", "dialog");
   await expect(dialog).toHaveAttribute("aria-label", "Search");
 
-  // 開いたら入力にフォーカスが移り、その場で結果が出る。
+
   const input = dialog.locator(".pagefind-ui__search-input");
   await expect(input).toBeFocused();
   await input.fill("スタイル比較");
   await expect(dialog.locator(".pagefind-ui__result").first()).toBeVisible();
 
-  // Esc で閉じて、開いたボタンへフォーカスが戻る。
+
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(open).toHaveAttribute("aria-expanded", "false");
@@ -237,11 +237,11 @@ test("site: 検索の読み込みに失敗したらパネル内に出して、�
   const error = page.locator("[data-search-error]");
   await page.locator("[data-search-open]").first().click();
 
-  // 無言で閉じない。失敗したことがパネル内に残る。
+
   await expect(dialog).toBeVisible();
   await expect(error).toBeVisible();
 
-  // 失敗の原因を取り除けば、同じパネルから再試行できる。
+
   await page.unroute("**/pagefind/pagefind-ui.js");
   await page.locator("[data-search-retry]").click();
   await expect(error).toBeHidden();
@@ -254,12 +254,12 @@ test("site: 検索ページは廃止されている", async ({ page }) => {
 });
 
 test("site: 記事0件のカテゴリではタグ絞り込みを出さない", async ({ page }) => {
-  // 絞り込んでも行き先が無いので、0件のあいだは導線を出さない。
+
   await page.goto(`${SITE_URL}/articles/tech/`);
   await expect(page.locator(".empty-state")).toBeVisible();
   await expect(page.locator("[data-tag-filter]")).toHaveCount(0);
 
-  // 記事があるカテゴリでは従来どおり出す。
+
   await page.goto(`${SITE_URL}/articles/comic/`);
   await expect(page.locator("[data-tag-filter]")).toBeVisible();
 });
@@ -273,7 +273,7 @@ test("site: 記事一覧のタグで絞り込め、URL に残る", async ({ page
   const total = await cards.count();
   expect(total).toBeGreaterThan(1);
 
-  // 全部のカードには付いていないタグを選ぶ（絞り込みが効くことを見る）。
+
   const cardTags = await cards.evaluateAll((els) => els.map((el) => (el.dataset.tags ?? "").split(" ")));
   let index = -1;
   let expected = 0;
@@ -288,20 +288,20 @@ test("site: 記事一覧のタグで絞り込め、URL に残る", async ({ page
   }
   test.skip(index < 0, "この一覧には、一部のカードにだけ付くタグが無い");
 
-  // タグを選ぶと、ページ遷移せずにカードが絞り込まれる。
+
   const chip = chips.nth(index);
   const tag = await chip.getAttribute("data-tag-chip");
   await chip.click();
   await expect.poll(() => new URL(page.url()).searchParams.get("tag")).toBe(tag);
   const visible = page.locator("[data-tag-entry]:not([hidden])");
   const shown = await visible.count();
-  // 0 件でも「全件より少ない」は満たしてしまうので、一致する件数と比べる。
+
   expect(shown).toBe(expected);
   for (const card of await visible.all()) {
     expect((await card.getAttribute("data-tags")).split(" ")).toContain(tag);
   }
 
-  // 「すべて」で戻せる。
+
   await chips.first().click();
   await expect(page.locator("[data-tag-entry]:not([hidden])")).toHaveCount(total);
   await expect.poll(() => new URL(page.url()).searchParams.get("tag")).toBeNull();
@@ -313,7 +313,7 @@ test("site: 印刷時はタグ絞り込みを出さない", async ({ page }) => 
   const empty = page.locator("[data-tag-empty]");
   await expect(filter).toBeVisible();
 
-  // 0件の案内は普段 hidden。印刷ではスタイル側で消えることを見る。
+
   await empty.evaluate((el) => el.removeAttribute("hidden"));
   await expect(empty).toBeVisible();
 

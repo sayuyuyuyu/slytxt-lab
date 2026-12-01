@@ -8,11 +8,6 @@ export type TaggedEntry =
   | CollectionEntry<"anime">
   | CollectionEntry<"projects">;
 
-const symbolNames = new Map([
-  ["+", "plus"],
-  ["#", "sharp"],
-]);
-
 export function slugifyTag(tag: string): string {
   const normalized = tag
     .trim()
@@ -23,16 +18,11 @@ export function slugifyTag(tag: string): string {
   for (const char of normalized) {
     if (/[\p{Letter}\p{Number}_-]/u.test(char)) {
       slug += char;
-    } else if (symbolNames.has(char)) {
-      slug += symbolNames.get(char);
-    } else if (char === ".") {
-
-      if (slug === "") slug += "dot";
     } else {
       slug += `~${char.codePointAt(0)?.toString(16)}~`;
     }
   }
-  return slug;
+  return slug === "" ? "~" : slug;
 }
 
 export function tagFilterPath(basePath: string, tag: string): string {

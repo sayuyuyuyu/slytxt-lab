@@ -175,8 +175,8 @@ test("media: HEAD returns content-length without body", async () => {
 test("media: ブラウザには長期、エッジには5分のキャッシュを返す", async () => {
   const env = envWith({ [`pub/${HASH_KEY}`]: stored() });
   const res = await worker.fetch(req(`/${HASH_KEY}`), env);
-  // 内容ハッシュの URL なのでブラウザには長く持たせ、R2 の削除が CDN の
-  // エッジに残り続けないよう s-maxage だけ短くする。
+
+
   assert.equal(
     res.headers.get("cache-control"),
     "public, max-age=31536000, s-maxage=300, immutable"

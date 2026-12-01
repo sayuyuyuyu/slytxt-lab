@@ -45,7 +45,7 @@ test("obsidian: カテゴリが無い・不正なら既定値にする", () => {
     missingProperties({ ...base, frontmatter: { category: "unknown" }, body: "本文。" }).category,
     "comic"
   );
-  // 既に正しいカテゴリなら触らない。
+
   assert.equal(
     "category" in missingProperties({ ...base, frontmatter: { category: "tech" }, body: "本文。" }),
     false
@@ -128,7 +128,7 @@ test("obsidian: 本文に画像が無ければパネルのカバーは「なし�
   assert.equal(values.cover, "");
   assert.equal(values.coverMode, "none");
 
-  // Vault 内の画像は公開時にアップロードするので、値ではなく auto として持つ。
+
   const vaultImage = panelValues({
     defaultCategory: "comic",
     frontmatter: {},
