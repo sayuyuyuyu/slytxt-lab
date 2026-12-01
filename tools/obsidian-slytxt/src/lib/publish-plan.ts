@@ -125,7 +125,7 @@ export function preparePublish(meta: NoteMeta, today: string): PublishPayload {
   // 最初の見出しがタイトル代わりなら、タイトルに使って本文からは除く。
   // タイトルが別に指定されていて見出しと一致する場合も、本文の二重表示を避けて除く。
   const heading = splitHeadingTitle(body);
-  if (meta.category !== "misc" && heading) {
+  if (heading) {
     if (!givenTitle || givenTitle === "無題") {
       givenTitle = heading.heading;
       body = heading.body;
@@ -133,7 +133,7 @@ export function preparePublish(meta: NoteMeta, today: string): PublishPayload {
       body = heading.body;
     }
   }
-  const title = deriveTitle(meta.category, givenTitle, body);
+  const title = deriveTitle(givenTitle, body);
   const slug = normalizeSlug(meta.name, today);
   const description = (meta.description ?? "").trim() || deriveDescription(body);
   const published = meta.published ?? today;

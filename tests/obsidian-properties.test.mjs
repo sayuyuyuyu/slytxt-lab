@@ -52,13 +52,13 @@ test("obsidian: カテゴリが無い・不正なら既定値にする", () => {
   );
 });
 
-test("obsidian: misc はタイトルを作らない", () => {
+test("obsidian: misc も本文の書き出しをタイトルにする", () => {
   const patch = missingProperties({
     defaultCategory: "misc",
     frontmatter: null,
     body: "短いメモです。"
   });
-  assert.equal("title" in patch, false);
+  assert.equal(patch.title, "短いメモです。");
   assert.equal(patch.category, "misc");
 });
 

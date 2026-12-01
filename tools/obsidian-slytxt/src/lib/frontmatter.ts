@@ -103,26 +103,18 @@ export function isEmbedOnlyLine(line: string): boolean {
 }
 
 /**
- * 記事のタイトル。無ければ本文の書き出しで補う。
- * misc（Journal）はタイトルを持たないので空のままにする。
+ * 記事のタイトル。指定が無ければ本文の最初の行をそのまま使う（2026-12-02 の本人の指示）。
+ * 見出しなら `#` の記号だけを落とし、中身は書き換えない。カテゴリで変えない。
  */
-export function deriveTitle(
-  category: PublishCategory,
-  title: string | undefined,
-  body: string
-): string {
+export function deriveTitle(title: string | undefined, body: string): string {
   const given = (title ?? "").trim();
   if (given && given !== "無題") return given;
-  if (category === "misc") return "";
   const firstLine =
     body
       .split("\n")
       .map((line) => line.trim())
       .find((line) => line && !isEmbedOnlyLine(line)) ?? "";
-  const text = firstLine
-    .replace(/[#>*_`~]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  const text = (firstLine.match(/^#{1,6}\s+(.+?)\s*$/)?.[1] ?? firstLine).trim();
   const chars = [...(text || "無題")];
   return chars.length > 40 ? `${chars.slice(0, 39).join("")}…` : chars.join("");
 }

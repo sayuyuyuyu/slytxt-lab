@@ -334,6 +334,11 @@ export default class SlytxtPublishPlugin extends Plugin {
         front.published = payload.frontmatter.published;
         if (payload.frontmatter.updated) front.updated = payload.frontmatter.updated;
       });
+      // 次に開いたときカテゴリが既定の misc に戻らないよう、選んだものを覚える。
+      if (this.settings.defaultCategory !== values.category) {
+        this.settings.defaultCategory = values.category;
+        await this.saveSettings();
+      }
       const share = shareTarget(payload.category, payload.slug, payload.frontmatter.title);
       new PublishResultModal(this.app, {
         prNumber: result.prNumber,

@@ -50,20 +50,36 @@ export class PublishPanel extends Modal {
     const { contentEl } = this;
     contentEl.addClass("slytxt-panel");
     contentEl.empty();
+    // モーダルの見出しを入れて、右上の × と本文の位置関係をそろえる。
+    this.titleEl.setText("公開");
 
-    const title = contentEl.createEl("input", { type: "text", cls: "slytxt-panel__title" });
-    title.value = this.values.title;
-    title.addEventListener("input", () => (this.values.title = title.value));
+    const title = this.field("タイトル", "title");
+    const titleInput = title.wrap.createEl("input", {
+      type: "text",
+      cls: "slytxt-panel__title",
+      attr: { id: "slytxt-field-title" }
+    });
+    titleInput.value = this.values.title;
+    titleInput.addEventListener("input", () => (this.values.title = titleInput.value));
 
-    const description = contentEl.createEl("textarea", { cls: "slytxt-panel__description" });
-    description.value = this.values.description;
-    description.rows = 3;
-    description.addEventListener("input", () => (this.values.description = description.value));
-
-    const row = contentEl.createDiv({ cls: "slytxt-panel__row" });
+    const description = this.field("説明", "description");
+    const descriptionInput = description.wrap.createEl("textarea", {
+      cls: "slytxt-panel__description",
+      attr: { id: "slytxt-field-description" }
+    });
+    descriptionInput.value = this.values.description;
+    descriptionInput.rows = 3;
+    descriptionInput.addEventListener(
+      "input",
+      () => (this.values.description = descriptionInput.value)
+    );
 
     // カテゴリは選択制（自由入力にしない）。
-    const category = row.createEl("select", { cls: "dropdown" });
+    const categoryField = this.field("カテゴリ", "category");
+    const category = categoryField.wrap.createEl("select", {
+      cls: "dropdown",
+      attr: { id: "slytxt-field-category" }
+    });
     for (const value of PUBLISH_CATEGORIES) {
       const option = category.createEl("option", { text: value });
       option.value = value;
@@ -73,19 +89,21 @@ export class PublishPanel extends Modal {
       this.values.category = category.value as PublishCategory;
     });
 
-    // カバー: 見出しと、選べることが分かる操作を置く（#917）。
-    const coverWrap = contentEl.createDiv({ cls: "slytxt-panel__cover" });
-    const coverHead = coverWrap.createDiv({ cls: "slytxt-panel__cover-head" });
-    coverHead.createSpan({ cls: "slytxt-panel__label", text: "サムネイル" });
-    this.coverStateEl = coverHead.createSpan({ cls: "slytxt-panel__cover-state" });
-    this.coverEl = coverWrap.createEl("img", { cls: "slytxt-panel__thumb" });
-    this.coverEmptyEl = coverWrap.createDiv({ cls: "slytxt-panel__thumb slytxt-panel__thumb--empty" });
-    const coverControls = coverWrap.createDiv({ cls: "slytxt-panel__cover-controls" });
+    // サムネイル: 項目名、いまの状態、プレビュー、選ぶ操作（#917）。
+    const cover = this.field("サムネイル", "cover");
+    this.coverStateEl = cover.head.createSpan({ cls: "slytxt-panel__cover-state" });
+    this.coverEl = cover.wrap.createEl("img", { cls: "slytxt-panel__thumb" });
+    this.coverEmptyEl = cover.wrap.createDiv({
+      cls: "slytxt-panel__thumb slytxt-panel__thumb--empty"
+    });
+    const coverControls = cover.wrap.createDiv({ cls: "slytxt-panel__cover-controls" });
     this.coverSelectEl = coverControls.createEl("select", {
       cls: "dropdown",
-      attr: { "aria-label": "サムネイル" }
+      attr: { id: "slytxt-field-cover", "aria-label": "サムネイル" }
     });
-    this.coverSelectEl.addEventListener("change", () => this.applyCoverChoice(this.coverSelectEl.value));
+    this.coverSelectEl.addEventListener("change", () =>
+      this.applyCoverChoice(this.coverSelectEl.value)
+    );
     this.coverUploadEl = coverControls.createEl("button", { text: "画像をアップロード" });
     this.coverUploadEl.type = "button";
     this.coverUploadEl.addEventListener("click", async () => {
@@ -102,13 +120,14 @@ export class PublishPanel extends Modal {
       }
     });
 
-    // タグ: チップ + 入力（Enter で追加）。
-    this.tagsEl = contentEl.createDiv({ cls: "slytxt-panel__tags" });
-    this.tagInputEl = contentEl.createEl("input", {
+    // タグ: 項目名 + チップ + 入力（Enter か入力欄を離れたら確定）。
+    const tags = this.field("タグ", "tags");
+    this.tagsEl = tags.wrap.createDiv({ cls: "slytxt-panel__tags" });
+    this.tagInputEl = tags.wrap.createEl("input", {
       type: "text",
-      cls: "slytxt-panel__tag-input"
+      cls: "slytxt-panel__tag-input",
+      attr: { id: "slytxt-field-tags" }
     });
-    this.tagInputEl.setAttr("aria-label", "tags");
     this.tagInputEl.addEventListener("keydown", (event) => {
       if (event.key !== "Enter") return;
       event.preventDefault();
@@ -117,7 +136,11 @@ export class PublishPanel extends Modal {
     // iPhone では Enter での確定が分かりにくい。入力欄を離れた時点でも確定する。
     this.tagInputEl.addEventListener("blur", () => this.flushTagInput());
 
-    const actions = contentEl.createDiv({ cls: "modal-button-container" });
+    // 操作は最後に置き、スクロールしても見えるよう下端に貼り付ける。
+    const actions = contentEl.createDiv({ cls: "modal-button-container slytxt-panel__actions" });
+    const cancel = actions.createEl("button", { text: "キャンセル" });
+    cancel.type = "button";
+    cancel.addEventListener("click", () => this.close());
     const publish = actions.createEl("button", { text: "公開", cls: "mod-cta" });
     publish.type = "button";
     publish.addEventListener("click", () => {
@@ -126,12 +149,18 @@ export class PublishPanel extends Modal {
       this.options.submit({ ...this.values, tags: [...this.values.tags] });
       this.close();
     });
-    const cancel = actions.createEl("button", { text: "キャンセル" });
-    cancel.type = "button";
-    cancel.addEventListener("click", () => this.close());
 
     this.renderCover();
     this.renderTags();
+  }
+
+  /** 項目名を付けた入力欄の入れ物。項目名は本人の指示（2026-12-02）で表示する。 */
+  private field(label: string, id: string): { wrap: HTMLElement; head: HTMLElement } {
+    const wrap = this.contentEl.createDiv({ cls: "slytxt-panel__field" });
+    const head = wrap.createDiv({ cls: "slytxt-panel__field-head" });
+    const name = head.createEl("label", { cls: "slytxt-panel__label", text: label });
+    name.setAttr("for", `slytxt-field-${id}`);
+    return { wrap, head };
   }
 
   onClose(): void {

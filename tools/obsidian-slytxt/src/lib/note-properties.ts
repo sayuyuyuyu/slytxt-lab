@@ -75,8 +75,7 @@ export function missingProperties({
   const firstLine = lines[firstIndex] ?? "";
   const headingText = firstLine.match(/^#{1,6}\s+(.+?)\s*$/)?.[1]?.trim() ?? "";
   const title = String(front.title ?? "").trim();
-  const titleFromBody =
-    category === "misc" ? "" : headingText || deriveTitle(category, "", text);
+  const titleFromBody = headingText || deriveTitle("", text);
   const usesFirstLine = !title && titleFromBody !== "";
   if (usesFirstLine) patch.title = titleFromBody;
 
