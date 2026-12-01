@@ -10,6 +10,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "verify": "pnpm check && pnpm test && pnpm build && pnpm run check:build",
+    "preflight": "sh scripts/preflight.sh",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "fixture:ui": "node scripts/prepare-ui-fixture.mjs",
     "check:build": "node scripts/check-build.mjs",

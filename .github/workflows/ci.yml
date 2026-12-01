@@ -101,8 +101,22 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # ブラウザ本体はバージョンごとにキャッシュし、ダウンロードを省く。
+      # `--with-deps` は外す。OS 依存パッケージは runner に揃っており、
+      # apt でフォントを落とす 6 分が e2e の大半を占めていたため。
+      - name: Write Playwright version
+        run: node -p "require('./node_modules/@playwright/test/package.json').version" > .playwright-version
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('.playwright-version') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
+
       - name: Install Playwright browser
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install chromium
 
       # e2e はサイトの 1 本だけ。PR と main で同じものを回す。
       - name: Run e2e
