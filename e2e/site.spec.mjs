@@ -70,6 +70,32 @@ test("site: PC 幅では主要ナビがヘッダーに並ぶ", async ({ page }) 
   await expect(page.locator("[data-menu-button]")).toBeHidden();
 });
 
+test("site: PC 幅のカテゴリはクリックで開いたまま固定できる", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 900, "PC 幅でだけ確認する");
+  await page.goto(`${SITE_URL}/`);
+  const sub = page.locator("#site-menu-sub-articles");
+  const toggle = page.locator("[data-menu-toggle]");
+  const link = page.locator('#site-menu nav[aria-label="Main"]').getByRole("link", { name: "Articles" });
+
+  // ホバーで開き、離すと閉じる。
+  await link.hover();
+  await expect(sub).toBeVisible();
+  await page.mouse.move(900, 500);
+  await expect(sub).toBeHidden();
+
+  // 矢印を押すと、ポインタを離しても開いたままになる。
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.mouse.move(900, 500);
+  await expect(sub).toBeVisible();
+
+  // Esc で閉じ、矢印へフォーカスが戻る。
+  await page.keyboard.press("Escape");
+  await expect(sub).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
+});
+
 test("site: 幅を変えてもナビの出し方が戻る", async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 900, "PC 幅でだけ確認する");
   await page.goto(`${SITE_URL}/`);

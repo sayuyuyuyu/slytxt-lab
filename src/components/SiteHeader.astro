@@ -89,15 +89,29 @@ function isCurrentSection(href: string) {
             <ul>
               {group.items.map((item) => (
                 <li>
-                  <a
-                    href={item.href}
-                    aria-current={isCurrentPage(item.href) ? "page" : undefined}
-                    data-current-section={isCurrentSection(item.href) ? "true" : undefined}
-                  >
-                    {item.label}
-                  </a>
+                  <span class="site-menu__item">
+                    <a
+                      href={item.href}
+                      aria-current={isCurrentPage(item.href) ? "page" : undefined}
+                      data-current-section={isCurrentSection(item.href) ? "true" : undefined}
+                    >
+                      {item.label}
+                    </a>
+                    {item.children && (
+                      <button
+                        class="site-menu__toggle"
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls={`site-menu-sub-${item.label.toLowerCase()}`}
+                        aria-label={`${item.label} categories`}
+                        data-menu-toggle
+                      >
+                        <Icon name="chevron-down" />
+                      </button>
+                    )}
+                  </span>
                   {item.children && (
-                    <ul class="site-menu__sub">
+                    <ul class="site-menu__sub" id={`site-menu-sub-${item.label.toLowerCase()}`}>
                       {item.children.map((child) => (
                         <li>
                           <a
@@ -145,6 +159,15 @@ function isCurrentSection(href: string) {
     // 開閉の状態を持ち込むと hidden が残って消えるため、操作は張らない。
     const narrow = window.matchMedia("(max-width: 899px)");
 
+    // PC 幅のカテゴリは、ホバーに加えてクリックで開いたまま固定できる（#949）。
+    const toggles = Array.from(menu.querySelectorAll<HTMLButtonElement>("[data-menu-toggle]"));
+    const closePinned = () => {
+      for (const toggle of toggles) {
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.closest("li")?.removeAttribute("data-pinned");
+      }
+    };
+
     /**
      * 幅に応じてナビの出し方を揃える。
      * PC 幅は常時インライン（hidden を外し、ハンバーガーを隠す）。
@@ -161,12 +184,70 @@ function isCurrentSection(href: string) {
         button.hidden = true;
         menu.hidden = false;
       }
+      // 幅をまたいだら固定は解除する（モバイルでは子項目が常に並ぶ）。
+      closePinned();
     };
     syncMenuForWidth();
     // 幅をまたいだときだけ揃える。resize をそのまま使うと、iOS Safari の
     // アドレスバー伸縮のように高さだけが変わる場面でも開いたメニューが
     // 閉じてしまう（#886）。
     narrow.addEventListener("change", syncMenuForWidth);
+
+    // キーボードでカテゴリへ入るときも開いたままにする（マウス操作では固定しない）。
+    let suppressPin = false;
+    const pinItem = (item: Element, pinned: boolean) => {
+      if (pinned) item.setAttribute("data-pinned", "true");
+      else item.removeAttribute("data-pinned");
+      item
+        .querySelector("[data-menu-toggle]")
+        ?.setAttribute("aria-expanded", String(pinned));
+    };
+    for (const item of Array.from(menu.querySelectorAll("li:has(> .site-menu__item)"))) {
+      item.addEventListener("focusin", (event) => {
+        if (suppressPin) return;
+        const target = event.target;
+        if (!(target instanceof Element) || !target.matches(":focus-visible")) return;
+        pinItem(item, true);
+      });
+      item.addEventListener("focusout", (event) => {
+        const next = (event as FocusEvent).relatedTarget as Node | null;
+        if (next && item.contains(next)) return;
+        pinItem(item, false);
+      });
+    }
+
+    for (const toggle of toggles) {
+      toggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        const item = toggle.closest("li");
+        if (!item) return;
+        const pinned = item.getAttribute("data-pinned") === "true";
+        closePinned();
+        if (pinned) return;
+        item.setAttribute("data-pinned", "true");
+        toggle.setAttribute("aria-expanded", "true");
+      });
+    }
+
+    // 外側を押すか Esc で固定を解除する。
+    document.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest("[data-menu-toggle]")) return;
+      closePinned();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      // 子項目にフォーカスがあると閉じたときにフォーカスが行き場を失う。
+      // 矢印へ戻す（戻した先で開き直さないよう、その瞬間だけ固定を止める）。
+      const active = document.activeElement;
+      const item = active instanceof Element ? active.closest("li:has(> .site-menu__item)") : null;
+      const toggle = item?.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+      suppressPin = true;
+      closePinned();
+      toggle?.focus();
+      suppressPin = false;
+    });
 
     const isOpen = () => button.getAttribute("aria-expanded") === "true";
 
