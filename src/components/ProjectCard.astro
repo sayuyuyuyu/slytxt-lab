@@ -37,5 +37,7 @@ const excerpt =
     <a href={getEntryPath(entry)}>{displayTitle}</a>
   </Heading>
   {excerpt && <p>{excerpt}</p>}
-  <TagList tags={entry.data.tags} base="/projects/" />
+  <div class="project-card__footer">
+    <TagList tags={entry.data.tags} base="/projects/" />
+  </div>
 </article>

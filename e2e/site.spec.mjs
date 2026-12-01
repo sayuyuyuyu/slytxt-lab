@@ -125,6 +125,27 @@ test("site: 記事一覧のカードは余白を押しても記事へ遷移す�
   await expectPath(page, href);
 });
 
+test("site: Projects のカードは余白を押しても詳細へ遷移する", async ({ page }) => {
+  await page.goto(`${SITE_URL}/projects/`);
+  const card = page.locator(".project-card").first();
+  await expect(card).toBeVisible();
+  const href = await card.locator(".project-card__title a").getAttribute("href");
+
+  // タイトルではなく、カードの左上の余白を押す（全体がリンクになっている）。
+  const box = await card.boundingBox();
+  await page.mouse.click(box.x + 6, box.y + 6);
+  await expectPath(page, href);
+});
+
+test("site: Projects のカード内のタグはカードのリンクではなくタグへ遷移する", async ({ page }) => {
+  await page.goto(`${SITE_URL}/projects/`);
+  const tag = page.locator(".project-card .tag").first();
+  await expect(tag).toBeVisible();
+  const href = await tag.getAttribute("href");
+  await tag.click();
+  await expectPath(page, href);
+});
+
 test("site: カード内のタグはカードのリンクではなくタグへ遷移する", async ({ page }) => {
   await page.goto(`${SITE_URL}/`);
   const tag = page.locator(".entry-card .tag").first();
