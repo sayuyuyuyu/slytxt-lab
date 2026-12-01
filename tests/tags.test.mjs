@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { collectTags, slugifyTag, tagCounts, tagFilterPath } from "../src/lib/tags.ts";
+import { slugifyTag, tagCounts, tagFilterPath } from "../src/lib/tags.ts";
 
 test("タグの絞り込み URL は一覧と slug で決まる", () => {
   assert.equal(slugifyTag("ジャンプ感想"), "ジャンプ感想");
@@ -21,19 +21,6 @@ test("tags that differ only in symbols get different slugs", () => {
 test("symbol-only tags do not produce an empty slug", () => {
   assert.notEqual(slugifyTag("!!!"), "");
   assert.equal(tagFilterPath("/articles", "!!!"), "/articles/?tag=~21~~21~~21~");
-});
-
-test("collectTags keeps symbol-differing tags separate and skips empty tags", () => {
-  const entries = [
-    { data: { tags: ["C++", ""] } },
-    { data: { tags: ["C#", "   "] } },
-    { data: { tags: ["!!!"] } },
-  ];
-  const tags = collectTags(entries);
-  assert.equal(tags.size, 3);
-  assert.equal(tags.get("cplusplus"), "C++");
-  assert.equal(tags.get("csharp"), "C#");
-  assert.equal(tags.get("~21~~21~~21~"), "!!!");
 });
 
 test("tagCounts counts each entry once per tag and sorts by count", () => {

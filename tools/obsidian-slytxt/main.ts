@@ -6,21 +6,12 @@ import { publishNote, readPublishOutcome, type GitHubRequest, type GitHubRespons
 import { classifyEmbedUrl, embedInsertion, embedLabel } from "./src/lib/embed";
 import { MAX_COVER_BYTES, MediaError, uploadCover, type MediaRequest } from "./src/lib/media";
 import { extractExtras } from "./src/lib/frontmatter";
-import { normalizeTags, panelValues, type PanelValues } from "./src/lib/note-properties";
+import { panelValues, type PanelValues } from "./src/lib/note-properties";
 import { bodyImageSources, firstImageSource, preparePublish } from "./src/lib/publish-plan";
 import { PublishError } from "./src/lib/github";
-import { isPublishCategory, todayInTokyo, type PublishCategory } from "./src/lib/slug";
+import { todayInTokyo } from "./src/lib/slug";
 import { shareTarget } from "./src/lib/share";
 import { DEFAULT_SETTINGS, SlytxtSettingTab, type SlytxtSettings } from "./src/settings";
-
-/** ノートの frontmatter にある公開の項目。ノート画面のプロパティ欄で編集する。 */
-type NoteValues = {
-  category: PublishCategory;
-  title: string;
-  tags: string[];
-  description: string;
-  cover: string;
-};
 
 export default class SlytxtPublishPlugin extends Plugin {
   settings: SlytxtSettings = DEFAULT_SETTINGS;
@@ -215,20 +206,7 @@ export default class SlytxtPublishPlugin extends Plugin {
     }).open();
   }
 
-  /** 現在の frontmatter から公開の項目を読む。 */
-  private currentValues(file: TFile): NoteValues {
-    const cache = this.app.metadataCache.getFileCache(file);
-    const front = cache?.frontmatter ?? {};
-    const tags = normalizeTags(front.tags);
-    const category = String(front.category ?? this.settings.defaultCategory);
-    return {
-      category: isPublishCategory(category) ? category : this.settings.defaultCategory,
-      title: String(front.title ?? ""),
-      tags,
-      description: String(front.description ?? ""),
-      cover: String(front.cover ?? "")
-    };
-  }
+
 
   /** 画像を選ばせてアップロードし、公開 URL を返す（frontmatter にはまだ書かない）。 */
   private async pickAndUploadCover(): Promise<string> {
