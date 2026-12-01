@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from "../html.ts";
 import type { FeedImage, FeedLink } from "./types.ts";
 
 export const MAX_BODY_LENGTH = 2000;
@@ -74,17 +75,6 @@ export function isPublicHttpUrl(raw: string): boolean {
   return true;
 }
 
-function decodeEntities(value: string): string {
-  return value
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;/g, "'")
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(parseInt(code, 16)))
-    .replace(/&amp;/g, "&");
-}
 
 function metaContent(html: string, key: string): string | undefined {
   const patterns = [
@@ -94,7 +84,7 @@ function metaContent(html: string, key: string): string | undefined {
   for (const pattern of patterns) {
     const match = html.match(pattern);
     if (match) {
-      const value = decodeEntities(match[1]).trim();
+      const value = decodeHtmlEntities(match[1]).trim();
       if (value) return value;
     }
   }
@@ -114,7 +104,7 @@ export function parseOgp(html: string, pageUrl: string): FeedLink {
   const title =
     metaContent(html, "og:title") ??
     (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]
-      ? decodeEntities(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").trim()
+      ? decodeHtmlEntities(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").trim()
       : undefined);
   const description =
     metaContent(html, "og:description") ?? metaContent(html, "description");

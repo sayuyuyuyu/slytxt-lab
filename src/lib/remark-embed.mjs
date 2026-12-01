@@ -1,4 +1,4 @@
-import { escapeHtml } from "./html.ts";
+import { decodeHtmlEntities, escapeHtml } from "./html.ts";
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{6,}$/;
 
@@ -96,15 +96,6 @@ export function linkCardHtml({ url, ogp }) {
 
 const ogpCache = new Map();
 
-function decodeEntities(text) {
-  return String(text ?? "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)));
-}
 
 function metaContent(html, keys) {
   const tags = html.match(/<meta\s[^>]*>/gi) ?? [];
@@ -116,7 +107,7 @@ function metaContent(html, keys) {
     const content =
       tag.match(/content\s*=\s*"([^"]*)"/i)?.[1] ??
       tag.match(/content\s*=\s*'([^']*)'/i)?.[1];
-    if (content) return decodeEntities(content);
+    if (content) return decodeHtmlEntities(content);
   }
   return "";
 }
@@ -139,7 +130,7 @@ export async function fetchOgp(url) {
       const html = (await response.text()).slice(0, 200_000);
       const title =
         metaContent(html, ["og:title", "twitter:title"]) ||
-        decodeEntities(html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] ?? "");
+        decodeHtmlEntities(html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] ?? "");
       if (!title) return null;
       const description = metaContent(html, [
         "og:description",

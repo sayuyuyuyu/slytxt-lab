@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { decodeHtmlEntities } from "../src/lib/html.ts";
 import {
   classifyEmbedUrl,
   embedHtmlForUrl,
@@ -121,4 +122,17 @@ test("embeds: Spotify の埋め込み HTML を作る", async () => {
   assert.match(spotifyEmbedHtml({ kind: "album", id: "1DFixLWuPkv3KT3TnV35m3" }), /height="352"/);
   const html = await embedHtmlForUrl("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
   assert.match(html, /embed--spotify/);
+});
+
+test("embeds: OGP の実体参照は 10 進・16 進とも文字に戻す", () => {
+  const cases = [
+    ["&#169; 2026", "© 2026"],
+    ["&#xA9; 2026", "© 2026"],
+    ["&amp; &lt; &gt; &quot; &#39;", "& < > \" '"],
+    ["&#x1F600; と &#128512;", "😀 と 😀"],
+    ["&unknown; はそのまま", "&unknown; はそのまま"]
+  ];
+  for (const [input, expected] of cases) {
+    assert.equal(decodeHtmlEntities(input), expected, input);
+  }
 });
