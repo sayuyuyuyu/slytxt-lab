@@ -96,3 +96,25 @@
 .slytxt-panel__tag-input {
   width: 100%;
 }
+
+/* 公開の完了表示（#936）。記事 URL を主役にする。 */
+.slytxt-result__url {
+  display: block;
+  width: 100%;
+  margin: 4px 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s, 6px);
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: 1rem;
+  text-align: left;
+  word-break: break-all;
+  cursor: pointer;
+}
+
+.slytxt-result__meta {
+  margin-top: 16px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}

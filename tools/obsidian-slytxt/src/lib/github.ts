@@ -165,3 +165,40 @@ export async function publishNote(
     autoMerge
   };
 }
+
+/** 自動マージが失敗したかどうかだけを見るための結果。 */
+export type PublishOutcome =
+  | { state: "pending" }
+  | { state: "merged" }
+  | { state: "failed"; reason: string };
+
+/** `ci` ジョブの失敗だけを失敗とみなす。`Workers Builds: slytxt-feed` は常に赤だが必須ではない。 */
+const REQUIRED_CHECK = "ci";
+const FAILED_CONCLUSIONS = new Set(["failure", "timed_out", "startup_failure", "action_required"]);
+
+/**
+ * 作成した PR がいまどうなっているか。公開後に「失敗したときだけ知らせる」ために見る。
+ * 判定できないときは pending に倒し、利用者を誤って驚かせない。
+ */
+export async function readPublishOutcome(
+  request: GitHubRequest,
+  settings: GitHubSettings,
+  prNumber: number
+): Promise<PublishOutcome> {
+  const pr = await call(request, settings, "GET", `/pulls/${prNumber}`);
+  if (pr.status !== 200) return { state: "pending" };
+  const json = pr.json as { merged?: boolean; state?: string; head?: { sha?: string } } | null;
+  if (json?.merged) return { state: "merged" };
+  if (json?.state === "closed") {
+    return { state: "failed", reason: "PR がマージされずに閉じられました。" };
+  }
+  const sha = json?.head?.sha;
+  if (!sha) return { state: "pending" };
+  const runs = await call(request, settings, "GET", `/commits/${sha}/check-runs`);
+  if (runs.status !== 200) return { state: "pending" };
+  const checks = (runs.json as { check_runs?: { name?: string; conclusion?: string | null }[] } | null)?.check_runs ?? [];
+  const failed = checks.some(
+    (check) => check.name === REQUIRED_CHECK && FAILED_CONCLUSIONS.has(check.conclusion ?? "")
+  );
+  return failed ? { state: "failed", reason: "CI が失敗しました。" } : { state: "pending" };
+}
