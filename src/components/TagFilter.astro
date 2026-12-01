@@ -15,7 +15,7 @@ const { tags, basePath, emptyMessage = "このページに、そのタグのも�
 
 {
   tags.length > 0 && (
-    <div class="tag-filter" role="group" aria-label="タグで絞り込む" data-tag-filter>
+    <div class="tag-filter" role="group" aria-label="Filter by tag" data-tag-filter>
       <a class="tag-filter__chip" href={`${basePath}/`} data-tag-chip="">
         すべて
       </a>
