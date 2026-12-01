@@ -166,22 +166,25 @@ test("obsidian: 本文は frontmatter の後ろに1つ空行を置いて連結�
   );
 });
 
-test("obsidian: タイトルは記事は本文から補い、misc は空にする", () => {
-  assert.equal(deriveTitle("tech", "与えた題名", "本文"), "与えた題名");
-  assert.equal(deriveTitle("comic", "", "## 見出しの行\n次の行"), "見出しの行");
-  assert.equal(deriveTitle("misc", "", "メモの書き出し"), "");
-  assert.equal(deriveTitle("tech", "無題", ""), "無題");
+test("obsidian: タイトルは本文の最初の行（見出し）をそのまま使う", () => {
+  assert.equal(deriveTitle("与えた題名", "本文"), "与えた題名");
+  // 見出しは記号だけを落とし、中身は書き換えない。カテゴリでも変えない。
+  assert.equal(deriveTitle("", "## 見出しの行\n次の行"), "見出しの行");
+  assert.equal(deriveTitle("", "# H1 の見出し"), "H1 の見出し");
+  assert.equal(deriveTitle("", "メモの書き出し"), "メモの書き出し");
+  assert.equal(deriveTitle("", "**強調**の行"), "**強調**の行");
+  assert.equal(deriveTitle("無題", ""), "無題");
   // 先頭が埋め込み URL 行・画像だけの行でも、それをタイトルにしない（#774）。
   assert.equal(
-    deriveTitle("tech", "", "https://www.youtube.com/watch?v=abcdefghijk\n\n本文です。"),
+    deriveTitle("", "https://www.youtube.com/watch?v=abcdefghijk\n\n本文です。"),
     "本文です。"
   );
   assert.equal(
-    deriveTitle("comic", "", "![](https://media.slytxt.dev/abc.jpg)\n\n漫画の説明。"),
+    deriveTitle("", "![](https://media.slytxt.dev/abc.jpg)\n\n漫画の説明。"),
     "漫画の説明。"
   );
-  assert.equal(deriveTitle("tech", "", "https://www.youtube.com/watch?v=abcdefghijk"), "無題");
-  assert.equal([...deriveTitle("tech", "", "あ".repeat(100))].length, 40);
+  assert.equal(deriveTitle("", "https://www.youtube.com/watch?v=abcdefghijk"), "無題");
+  assert.equal([...deriveTitle("", "あ".repeat(100))].length, 40);
 });
 
 test("obsidian: 説明文は本文から作り、長いときは文末で切る", () => {
@@ -225,7 +228,7 @@ test("obsidian: 既存の公開日があれば引き継ぐ", () => {
     "2026-11-16"
   );
   assert.equal(payload.frontmatter.published, "2026-02-03");
-  assert.equal(payload.frontmatter.title, "");
+  assert.equal(payload.frontmatter.title, "メモ");
 });
 
 /* ---- GitHub 連携 ---- */
@@ -503,13 +506,13 @@ test("obsidian: タイトル指定が見出しと一致したら見出しを本�
   assert.ok(!payload.content.includes("# 題名"));
 });
 
-test("obsidian: misc は見出しをタイトルにせず本文にも残す", () => {
+test("obsidian: misc も見出しをタイトルにし、本文からは除く", () => {
   const payload = preparePublish(
     { name: "メモ", category: "misc", body: "# 見出しメモ\n\n本文です。" },
     "2026-11-24"
   );
-  assert.equal(payload.title, "");
-  assert.ok(payload.content.includes("# 見出しメモ"));
+  assert.equal(payload.title, "見出しメモ");
+  assert.ok(!payload.content.includes("# 見出しメモ"));
 });
 
 test("obsidian: splitHeadingTitle は H1 のときだけ切り出す", () => {
