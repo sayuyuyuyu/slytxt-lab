@@ -219,8 +219,11 @@ test("site: ヘッダーの検索はページ遷移なしで開き、Esc で閉�
 
   const input = dialog.locator(".pagefind-ui__search-input");
   await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute("placeholder", "Search");
+  await expect(dialog.locator(".pagefind-ui__form")).toHaveAttribute("aria-label", "Search");
   await input.fill("スタイル比較");
   await expect(dialog.locator(".pagefind-ui__result").first()).toBeVisible();
+  await expect(dialog.locator(".pagefind-ui__search-clear")).toHaveText("Clear");
 
 
   await page.keyboard.press("Escape");
