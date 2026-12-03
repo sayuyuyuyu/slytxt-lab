@@ -62,7 +62,7 @@ npx wrangler d1 execute slytxt-feed --local --config db/feed/wrangler.local.toml
 `feed_posts` の1行が1投稿です。
 
 - `body` … プレーンテキスト。改行は表示に残し、URL は自動でリンクにする（Markdown は使わない）。
-- `images` … `[{"key","alt","width","height"}]`。実体は R2 `slytxt-writer-media` の `pub/` に置き、`https://media.slytxt.dev/<key>` で配信する。`alt` は投稿時に必ず入れる。
+- `images` … `[{"key","alt","width","height"}]`。実体は R2 `slytxt-writer-media` の `pub/` に置き、`https://media.slytxt.dev/<key>` で配信する。`alt` は任意で、空でも保存できる。入れる場合は200文字まで（超過は投稿時に弾く）。
 - `link` … 投稿本文の最初の URL について、投稿時に取得した OGP（`url` / `title` / `description` / `image` / `site`）。取得できなければ `null`。
 - `deleted_at` … 論理削除。公開側は `deleted_at IS NULL` だけを読む。
 

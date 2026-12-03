@@ -62,6 +62,6 @@ npx wrangler r2 object delete slytxt-writer-media/pub/<key>
 ## 投稿画面の操作
 
 - 本文は2000文字まで。URL を貼ると、投稿時にサーバーが OGP を取ってリンクカードを作る（取得できなければカードなし）。
-- 画像は4枚まで。1枚ずつ「画像の説明（alt）」を入れる（空だと投稿できない）。
+- 画像は4枚まで。1枚ずつ「画像の説明（alt）」を入れられる（任意、200文字まで）。空のままでも投稿できる。
 - 投稿すると R2 の `pub/` へ上がった画像のキーだけが D1 に入る。公開ページは `media.slytxt.dev` から読む。
 - iPhone は Safari で開いて「ホーム画面に追加」すると単体アプリとして起動する（manifest の `display: standalone`）。
