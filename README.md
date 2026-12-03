@@ -16,7 +16,7 @@
 pnpm install
 pnpm dev            # 開発サーバー
 pnpm run preflight  # 型・テスト・UI 文字（ビルドは含めない）
-pnpm run verify     # 型チェック・テスト・ビルド・生成物のリンク検証
+pnpm run verify     # 型チェック・テスト・ビルド・生成物のリンク検証・UI 文字（CI と同じ範囲）
 ./scripts/verify.sh # 同じ検証。pnpm が無い環境では node_modules の実行ファイルで代用する
 pnpm test:e2e       # Playwright で主要フローを確認（手順は e2e/README.md）
 ```

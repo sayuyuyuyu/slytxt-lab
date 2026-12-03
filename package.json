@@ -9,7 +9,7 @@
     "build": "astro build --force && pagefind --site dist --glob \"**/*.html\"",
     "preview": "astro preview",
     "check": "astro check",
-    "verify": "pnpm check && pnpm test && pnpm build && pnpm run check:build && pnpm run check:comments && pnpm run check:e2e-flags",
+    "verify": "pnpm check && pnpm test && pnpm build && pnpm run check:build && pnpm run check:comments && pnpm run check:e2e-flags && pnpm run check:ui-text",
     "preflight": "sh scripts/preflight.sh",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "fixture:ui": "node scripts/prepare-ui-fixture.mjs",
