@@ -47,9 +47,9 @@ pnpm test:e2e       # Playwright で主要フローを確認（手順は e2e/REA
 `main` への直接 push は禁止です。変更は作業ブランチから Pull Request を作成し、CI が通ってからマージします。
 
 ```bash
-./scripts/merge-pr.sh <PR番号>   # main の取り込み直し → ci 待ち → squash merge
+./scripts/land.sh <PR番号>   # main の取り込み直し → ci 待ち → squash merge → Issue close
 ```
 
-`main` の branch protection は strict で、必須チェックは `ci` だけです。main が進むと PR の required check が「expected」のままになり merge が弾かれるため、上のスクリプトは先に `gh pr update-branch` します。
+`main` の branch protection は strict で、必須チェックは `ci` だけです。main が進むと PR の required check が「expected」のままになり merge が弾かれるため、`land.sh` は `scripts/merge-pr.sh` を呼んで先に `gh pr update-branch` します。`merge-pr.sh` は auto-merge を有効にするだけで、マージは待ちません。
 
 既知の失敗: `Workers Builds: slytxt-feed` はすべての PR で赤になります（Cloudflare 側のビルド設定の問題で、必須チェックではありません）。`ci` と `Cloudflare Pages` が通っていればマージできます。
