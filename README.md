@@ -23,6 +23,8 @@ pnpm test:e2e       # Playwright で主要フローを確認（手順は e2e/REA
 
 `pnpm run preflight`（`scripts/preflight.sh`）は編集直後の確認用で、型・テスト・UI 文字をまとめて回す。ビルドと生成物の検証は含めないため、公開前の最終確認は `pnpm run verify` で行う。
 
+コードにコメントは残さない。`pnpm run check:comments`（`scripts/check-comments.mjs`）が `src/`、`functions/`、`scripts/`、`db/`、`.github/`、`tests/`、`e2e/`、`tools/*/src/`、`tools/*/public/app.js`、ルート直下の設定ファイルを見て、あればファイルと行を出す。検出器は `scripts/lib/comments.mjs` にあり、`tests/check-comments.test.mjs` が誤検出と取りこぼしを固定している。拡張子の無いファイル（`.gitignore` など）とツールの CSS（`tools/*/styles.css`、`tools/*/public/style.css`）は対象外で、そこには人向けの説明がコメントとして残っている。
+
 検索インデックス（Pagefind）は `pnpm build` のときに `dist/pagefind` へ生成されるので、検索の動作確認はビルド後に `pnpm preview` で行います。本番 URL は環境変数 `SITE_URL`（既定は `https://slytxt.dev`）で指定します。
 
 ## 執筆と公開
