@@ -11,21 +11,26 @@ const { tags, basePath, emptyMessage = "このページに、そのタグのも�
 
 {
   tags.length > 0 && (
-    <div class="tag-filter" role="group" aria-label="Filter by tag" data-tag-filter>
-      <a class="tag-filter__chip" href={`${basePath}/`} data-tag-chip="">
-        すべて
-      </a>
-      {tags.map((tag) => (
-        <a
-          class="tag-filter__chip"
-          href={`${basePath}/?tag=${encodeURIComponent(tag.slug)}`}
-          data-tag-chip={tag.slug}
-        >
-          <span class="tag__hash" aria-hidden="true">#</span>
-          {tag.label}
+    <>
+      <noscript>
+        <p class="tag-filter__note">タグでの絞り込みには JavaScript が必要です。押しても一覧は変わりません。</p>
+      </noscript>
+      <div class="tag-filter" role="group" aria-label="Filter by tag" data-tag-filter>
+        <a class="tag-filter__chip" href={`${basePath}/`} data-tag-chip="">
+          すべて
         </a>
-      ))}
-    </div>
+        {tags.map((tag) => (
+          <a
+            class="tag-filter__chip"
+            href={`${basePath}/?tag=${encodeURIComponent(tag.slug)}`}
+            data-tag-chip={tag.slug}
+          >
+            <span class="tag__hash" aria-hidden="true">#</span>
+            {tag.label}
+          </a>
+        ))}
+      </div>
+    </>
   )
 }
 <p class="tag-filter__empty" data-tag-empty hidden>{emptyMessage}</p>

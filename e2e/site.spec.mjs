@@ -268,6 +268,7 @@ test("site: 記事一覧のタグで絞り込め、URL に残る", async ({ page
   await page.goto(`${SITE_URL}/articles/`);
   const chips = page.locator("[data-tag-filter] [data-tag-chip]");
   await expect(page.locator("[data-tag-filter]")).toHaveAttribute("aria-label", "Filter by tag");
+  await expect(page.locator(".tag-filter__note")).toHaveCount(0);
   await expect(chips.first()).toBeVisible();
   const cards = page.locator("[data-tag-entry]");
   const total = await cards.count();
@@ -305,6 +306,16 @@ test("site: 記事一覧のタグで絞り込め、URL に残る", async ({ page
   await chips.first().click();
   await expect(page.locator("[data-tag-entry]:not([hidden])")).toHaveCount(total);
   await expect.poll(() => new URL(page.url()).searchParams.get("tag")).toBeNull();
+});
+
+test.describe("site: JavaScript 無効", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("site: タグ絞り込みが JavaScript 前提であることを noscript で案内する", async ({ page }) => {
+    await page.goto(`${SITE_URL}/articles/`);
+    await expect(page.locator(".tag-filter__note")).toBeVisible();
+    await expect(page.locator("[data-tag-filter] [data-tag-chip]").first()).toBeVisible();
+  });
 });
 
 test("site: 印刷時はタグ絞り込みを出さない", async ({ page }) => {

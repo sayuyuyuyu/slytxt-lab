@@ -648,6 +648,11 @@ html.light .theme-toggle__icon--sun {
   gap: 6px 8px;
   padding-block: 0 20px;
 }
+.tag-filter__note {
+  margin: 0 0 12px;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
 .tag-filter__chip {
   display: inline-flex;
   align-items: center;
@@ -1767,6 +1772,7 @@ html.konami-on .site-main {
   .article-nav,
   .tag-filter,
   .tag-filter__empty,
+  .tag-filter__note,
   .pagination,
   .feed-more,
   .breadcrumbs,
