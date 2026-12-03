@@ -36,6 +36,13 @@ gh pr create --base main --title "..." --body "... Closes #<番号>"
 scripts/land.sh <PR番号>
 ```
 
+## マージのスクリプト
+
+マージまわりの二つのスクリプトの役割は、次のとおり。
+
+- `scripts/merge-pr.sh <PR番号>`: main より遅れていれば `gh pr update-branch` で取り込み直し、squash の auto-merge を有効にする。マージは待たない。
+- `scripts/land.sh <PR番号>`: `merge-pr.sh` を呼んで auto-merge を有効にし、`ci` の通過とマージを待ち、マージ後に Issue を閉じてローカルブランチを消す。標準はこちらを使う。
+
 ## 停止条件
 
 次のどれかに当たったら、そこで止まって人に報告する。
