@@ -4,7 +4,7 @@
 [![Last commit](https://img.shields.io/github/last-commit/sayuyuyuyu/slytxt-lab)](https://github.com/sayuyuyuyu/slytxt-lab/commits/main)
 [![Website](https://img.shields.io/badge/website-slytxt.dev-blue)](https://slytxt.dev/)
 
-個人のメモと制作物を置くサイト [slytxt.dev](https://slytxt.dev/) のソースです。Astro / TypeScript / Pagefind で作り、Cloudflare Pages で配信しています（`slytxt.pages.dev` も同じものを返します）。CSS は `src/styles/global.css` に手で書き、ブラウザ間の差異を埋めるリセット（Tailwind の preflight）だけを Tailwind から借りています。スタイルは Tailwind のユーティリティではなく独自クラスで当てます。
+個人のメモと制作物を置くサイト [slytxt.dev](https://slytxt.dev/) のソースです。Astro / TypeScript / Pagefind で作り、Cloudflare で配信しています（現在は Pages。Workers への移行コードは `worker/` と `wrangler.jsonc` にあり、切り替えは `docs/workers-cutover.md` の手順で行います）。CSS は `src/styles/global.css` に手で書き、ブラウザ間の差異を埋めるリセット（Tailwind の preflight）だけを Tailwind から借りています。スタイルは Tailwind のユーティリティではなく独自クラスで当てます。
 
 コンテンツは `src/content/` に置きます（技術記事は `tech/`、漫画は `comic/`、ゲームは `game/`、アニメは `anime/`、それ以外は `misc/`、制作物は `projects/`）。
 
@@ -19,6 +19,9 @@ pnpm run preflight  # 型・テスト・UI 文字（ビルドは含めない）
 pnpm run verify     # 型チェック・テスト・ビルド・生成物のリンク検証・UI 文字（CI と同じ範囲）
 ./scripts/verify.sh # 同じ検証。pnpm が無い環境では node_modules の実行ファイルで代用する
 pnpm test:e2e       # Playwright で主要フローを確認（手順は e2e/README.md）
+
+pnpm build
+npx wrangler dev    # 静的アセットと /feed/・/api/* を Worker としてローカルで動かす
 ```
 
 `pnpm run preflight`（`scripts/preflight.sh`）は編集直後の確認用で、型・テスト・UI 文字をまとめて回す。ビルドと生成物の検証は含めないため、公開前の最終確認は `pnpm run verify` で行う。
@@ -52,4 +55,4 @@ pnpm test:e2e       # Playwright で主要フローを確認（手順は e2e/REA
 
 `main` の branch protection は strict で、必須チェックは `ci` だけです。main が進むと PR の required check が「expected」のままになり merge が弾かれるため、`land.sh` は `scripts/merge-pr.sh` を呼んで先に `gh pr update-branch` します。`merge-pr.sh` は auto-merge を有効にするだけで、マージは待ちません。
 
-既知の失敗: `Workers Builds: slytxt-feed` はすべての PR で赤になります（Cloudflare 側のビルド設定の問題で、必須チェックではありません）。`ci` と `Cloudflare Pages` が通っていればマージできます。
+既知の失敗: `Workers Builds: slytxt-feed` はすべての PR で赤になります（feed の投稿 Worker のビルド設定の問題で、必須チェックではありません）。`ci` と `Cloudflare Pages` が通っていればマージできます。サイト本体を Workers へ移す手順と、このチェックとの関係は `docs/workers-cutover.md` にまとめています。
