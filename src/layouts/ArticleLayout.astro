@@ -1,6 +1,7 @@
 ---
 import AdultGate from "@/components/AdultGate.astro";
 import Breadcrumbs from "@/components/Breadcrumbs.astro";
+import LikeButton from "@/components/LikeButton.astro";
 import TableOfContents from "@/components/TableOfContents.astro";
 import TagList from "@/components/TagList.astro";
 import { getEntryDate, getEntryDescription, getEntryDisplayTitle, getEntryPath, getEntrySlug, hasXEmbed, type ArticleEntry } from "@/lib/content";
@@ -69,6 +70,8 @@ const crumbs = [
       <div class="article-body" data-adult-content data-locked={entry.data.adult ? "true" : "false"}>
         <slot />
       </div>
+
+      <LikeButton slug={`${entry.collection}/${getEntrySlug(entry)}`} />
 
       {(previous || next) && (
         <nav class="article-nav" aria-label="Article navigation" data-pagefind-ignore data-motion>

@@ -1309,6 +1309,24 @@ body:has(.site-header[data-hidden="true"]) .toc {
   gap: 16px;
   margin-top: 48px;
 }
+.article-like {
+  margin-top: 32px;
+}
+.like-button {
+  gap: 8px;
+}
+.like-button__count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.like-button:disabled {
+  cursor: default;
+}
+[data-liked="true"] .like-button {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-strong);
+}
 .article-nav a {
   padding: 18px 0;
   border-top: 1px solid var(--border);
@@ -1773,6 +1791,7 @@ html.konami-on .site-main {
   .tag-filter,
   .tag-filter__empty,
   .tag-filter__note,
+  .article-like,
   .pagination,
   .feed-more,
   .breadcrumbs,

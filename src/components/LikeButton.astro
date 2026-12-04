@@ -1,0 +1,67 @@
+---
+type Props = {
+  slug: string;
+};
+
+const { slug } = Astro.props;
+---
+
+<div class="article-like" data-like data-like-slug={slug} data-pagefind-ignore>
+  <button class="button like-button" type="button" data-like-button aria-pressed="false">
+    いいね
+    <span class="like-button__count" data-like-count hidden></span>
+  </button>
+</div>
+<noscript>
+  <style>
+    .article-like {
+      display: none;
+    }
+  </style>
+</noscript>
+
+<script is:inline>
+  (() => {
+    const root = document.querySelector("[data-like]");
+    if (!root) return;
+    const slug = root.getAttribute("data-like-slug") ?? "";
+    const button = root.querySelector("[data-like-button]");
+    const count = root.querySelector("[data-like-count]");
+    if (!slug || !(button instanceof HTMLButtonElement) || !count) return;
+
+    const render = (data) => {
+      if (!data || typeof data.count !== "number") return false;
+      count.textContent = data.count.toLocaleString("ja-JP");
+      count.hidden = false;
+      if (data.liked) {
+        root.dataset.liked = "true";
+        button.disabled = true;
+        button.setAttribute("aria-pressed", "true");
+      }
+      return true;
+    };
+
+    fetch(`/api/likes?slug=${encodeURIComponent(slug)}`, { credentials: "same-origin" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then(render)
+      .catch(() => {});
+
+    button.addEventListener("click", () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      fetch("/api/likes", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ slug })
+      })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (!render(data)) button.disabled = false;
+        })
+        .catch(() => {
+          button.disabled = false;
+        });
+    });
+  })();
+</script>
