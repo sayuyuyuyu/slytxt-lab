@@ -25,6 +25,8 @@ CSS は `src/styles/global.css` に手で書きます。Tailwind はリセット
 
 短文フィードの公開一覧（`/feed/`）とトップの最新3件は、Astro がビルドした HTML を雛形にし、`functions/feed/index.ts` と `functions/index.ts` が D1（`FEED`）から読んだ投稿を差し込みます。トップの記事一覧と Projects は静的のままです。
 
+本文の外部リンクは、先頭にリンク先サイトのファビコンを付けたインライン表示にし、下線は点線にします（`src/lib/remark-external-link.mjs`）。アイコンは Google の favicon サービス（`google.com/s2/favicons`）から CSS の背景として読むため、リンク先のドメインは Google に渡ります。画像を直接埋め込まないので、アイコンが取れないサイトでも崩れません。単独行に置いた URL はこれまでどおりカード表示で、この装飾は付きません（両者は別の仕組みです）。内部リンクと `slytxt.dev` 自身へのリンクは対象外です。
+
 `functions/` の Pages Functions は、短文フィードの一覧と、記事のいいねの受付と、X のブックマークの配信を担当します。詳細は次の節を見てください。
 
 ### 短文フィード（D1 と Pages Functions、Worker: slytxt-feed）

@@ -33,6 +33,10 @@ await writeFile(
     "",
     "これはスタイル比較用の段落です。",
     "",
+    "[外部リンク](https://example.com/e2e-link)",
+    "",
+    "https://example.com/e2e-card",
+    "",
     "https://open.spotify.com/track/5oCptG3RbPTbXKFpVjUgmw",
     ""
   ].join("\n")

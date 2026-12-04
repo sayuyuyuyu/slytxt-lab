@@ -18,6 +18,19 @@ test("site: 記事ページで Spotify 埋め込みが描画される", async ({
   ).toHaveCount(1);
 });
 
+test("site: 外部リンクはファビコン付きのインライン表示になり、カードとは別扱い", async ({ page }) => {
+  await page.goto(`${SITE_URL}/articles/comic/e2e-embed/`);
+  const inline = page.locator('a.external-link[href="https://example.com/e2e-link"]');
+  await expect(inline).toBeVisible();
+  await expect(inline).toHaveCSS("text-decoration-style", "dotted");
+  const icon = await inline.evaluate((el) => getComputedStyle(el, "::before").backgroundImage);
+  expect(icon).toContain("https://www.google.com/s2/favicons?domain=example.com");
+
+  const card = page.locator(".article-body a.link-card");
+  await expect(card).toHaveCount(1);
+  await expect(card).not.toHaveClass(/external-link/);
+});
+
 test("site: メニューが開閉でき、リンクで遷移できる（iOS のフォーカス喪失でも閉じる）", async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 900, "PC 幅はハンバーガーを使わない");
   await page.goto(`${SITE_URL}/`);
