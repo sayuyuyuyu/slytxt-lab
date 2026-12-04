@@ -1,15 +1,7 @@
 import { FEED_PAGE_SIZE, HOME_FEED_SIZE, type FeedEnv } from "./types.ts";
 import { decodeFeedCursor, readFeedPage } from "./store.ts";
 import { FEED_END, FEED_START, injectFeed, renderFeedItems } from "./render.ts";
-
-export type PagesContext<Env> = {
-  request: Request;
-  env: Env;
-  next: () => Promise<Response>;
-  waitUntil: (promise: Promise<unknown>) => void;
-};
-
-export type PagesFunction<Env> = (context: PagesContext<Env>) => Response | Promise<Response>;
+import type { WorkerContext } from "../worker-context.ts";
 
 const SHELL_PATH = "/feed/index.html";
 const HOME_SHELL_PATH = "/index.html";
@@ -51,7 +43,7 @@ export function feedHref(cursor: string): string {
 }
 
 async function readShell(
-  context: PagesContext<FeedEnv>,
+  context: WorkerContext<FeedEnv>,
   shellPath: string,
   label: string
 ): Promise<{ shell: string } | { error: Response }> {
@@ -80,7 +72,7 @@ function missingMarkers(label: string): Response {
   return text(`${label}の外枠に差し込み位置（${FEED_START} … ${FEED_END}）がありません。`, 500);
 }
 
-export async function handleFeedPage(context: PagesContext<FeedEnv>): Promise<Response> {
+export async function handleFeedPage(context: WorkerContext<FeedEnv>): Promise<Response> {
   const cursor = beforeFromRequest(context.request);
   if ("error" in cursor) return text(cursor.error, 400);
 
@@ -109,7 +101,7 @@ export async function handleFeedPage(context: PagesContext<FeedEnv>): Promise<Re
   return html(page);
 }
 
-export async function handleHomeFeed(context: PagesContext<FeedEnv>): Promise<Response> {
+export async function handleHomeFeed(context: WorkerContext<FeedEnv>): Promise<Response> {
 
   let items: string | null;
   try {

@@ -1,6 +1,6 @@
 # 短文フィード投稿（feed.slytxt.dev）
 
-短文フィードの投稿画面（PWA）と投稿 API です。公開一覧はサイト側（`slytxt.dev/feed/`、`functions/feed/index.ts`）が同じ D1 を読んで返します。データの形とテーブルは `db/feed/` を見てください。
+短文フィードの投稿画面（PWA）と投稿 API です。公開一覧はサイト側（`slytxt.dev/feed/`、`worker/index.ts` → `src/lib/feed/page.ts`）が同じ D1 を読んで返します。データの形とテーブルは `db/feed/` を見てください。
 
 | パス | 内容 |
 | --- | --- |

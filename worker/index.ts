@@ -1,26 +1,21 @@
 import { bookmarkParams, handleBookmarkFeed } from "../src/lib/bookmarks/route.ts";
 import { handleCallback, handleConnect } from "../src/lib/bookmarks/oauth-routes.ts";
-import type { PagesEnv } from "../src/lib/bookmarks/types.ts";
+import type { BookmarksEnv } from "../src/lib/bookmarks/types.ts";
 import { handleFeedPage, handleHomeFeed } from "../src/lib/feed/page.ts";
 import type { FeedEnv } from "../src/lib/feed/types.ts";
 import { handleLikes } from "../src/lib/likes/api.ts";
 import type { LikesEnv } from "../src/lib/likes/types.ts";
+import type { WorkerContext } from "../src/lib/worker-context.ts";
 
 type AssetsBinding = {
   fetch(input: string | URL | Request): Promise<Response>;
 };
 
-export type WorkerEnv = FeedEnv & PagesEnv & LikesEnv & {
+export type WorkerEnv = FeedEnv & BookmarksEnv & LikesEnv & {
   ASSETS: AssetsBinding;
 };
 
-export type WorkerRequestContext = {
-  request: Request;
-  env: WorkerEnv;
-  params: Record<string, string>;
-  next: () => Promise<Response>;
-  waitUntil: (promise: Promise<unknown>) => void;
-};
+export type WorkerRequestContext = WorkerContext<WorkerEnv>;
 
 type ExecutionContext = {
   waitUntil(promise: Promise<unknown>): void;

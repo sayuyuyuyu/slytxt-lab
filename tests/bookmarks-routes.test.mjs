@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { onRequest as feedRequest } from "../functions/bm/[secret]/[[path]].ts";
-import { onRequest as connectRequest } from "../functions/api/bookmarks/connect.ts";
-import { onRequest as callbackRequest } from "../functions/api/bookmarks/callback.ts";
+import { handleBookmarkFeed as feedRequest } from "../src/lib/bookmarks/route.ts";
+import { handleCallback as callbackRequest, handleConnect as connectRequest } from "../src/lib/bookmarks/oauth-routes.ts";
 import { STATE_KEY } from "../src/lib/bookmarks/oauth.ts";
 
 function memoryStore() {

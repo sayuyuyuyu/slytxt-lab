@@ -32,15 +32,11 @@ D1 データベースを作り、テーブルを適用します。作成済み�
 
 `scripts/feed.sh` は D1 とワーカーの操作をまとめたラッパーです（`db` / `sql` / `tables` / `deploy` / `local-db`）。生のコマンドを使う場合は `npx wrangler@latest d1 execute slytxt-feed -c tools/feed-cloudflare/wrangler.toml --remote --file db/feed/0001_init.sql`。
 
-Pages プロジェクト（Cloudflare 上の名前は `slytxt`、ドメインは slytxt.dev）に D1 バインディングを追加します。Git 連携でデプロイしているため、Cloudflare のダッシュボードで **Settings → Bindings → Add → D1 database** を開き、変数名 `FEED`（`slytxt_feed` ではない。コードが `env.FEED` を読む）、データベース `slytxt-feed` を選びます（Production と Preview の両方）。バインディングは次のデプロイから効くので、追加したら Deployments から Retry deployment を実行します。バインディングが無い場合、`/feed/` は空の一覧を返します。バインディングはあるがテーブルが無い場合は、空の一覧に見せかけず 503 と理由を返します（設定の誤りに気づけるように）。
-
-本番は `wrangler.jsonc` の `d1_databases`（バインディング `FEED`）で同じデータベースを見ています。切り替え前の Pages プロジェクトにも同じバインディングが残っています（`docs/workers-cutover.md`）。
+D1 のバインディングは `wrangler.jsonc` の `d1_databases`（変数名 `FEED`。コードが `env.FEED` を読む）です。テーブルが無い場合は、空の一覧に見せかけず 503 と理由を返します（設定の誤りに気づけるように）。
 
 ## ローカルで動かす
 
-本番はサイトの Worker です。ローカルでは、Worker として動かす方法と、切り替え前の Pages Functions として動かす方法があります。どちらも D1 はローカルで動きます。
-
-Worker（`wrangler.jsonc`）:
+`wrangler dev` は D1 もローカルで動かせます。
 
 ```sh
 # ローカルの D1 にテーブルを作る（--local。初回と変更時だけ）
@@ -51,23 +47,10 @@ pnpm build
 npx wrangler dev
 ```
 
-Pages Functions（切り替えまでの間）:
-
-```sh
-npx wrangler d1 execute slytxt-feed --local --config db/feed/wrangler.local.toml \
-  --file db/feed/0001_init.sql
-
-pnpm build
-npx wrangler pages dev dist --persist-to db/feed/.wrangler/state \
-  --d1=FEED=00000000-0000-0000-0000-000000000000
-```
-
-`--d1` には `wrangler.local.toml` のダミー ID を渡す（名前で指定すると別のローカル DB が割り当てられ、`no such table` になる）。Worker 側（`wrangler.jsonc`）は本番と同じ database_id を使うので、`--local` のまま本番と同じ形になる。
-
 投稿が無いと空状態が出ます。確認用の1件は次のように入れられます。
 
 ```sh
-npx wrangler d1 execute slytxt-feed --local --config db/feed/wrangler.local.toml \
+npx wrangler d1 execute slytxt-feed --local \
   --command "INSERT INTO feed_posts (id, body, created_at, images, link) VALUES ('01JC0000000000000000000001', '動作確認の投稿です。', '2026-11-16T09:00:00.000Z', '[]', NULL)"
 ```
 

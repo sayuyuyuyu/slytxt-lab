@@ -55,20 +55,10 @@ export type KeyValueStore = {
   delete(key: string): Promise<void>;
 };
 
-export type PagesEnv = {
+export type BookmarksEnv = {
   BOOKMARKS: KeyValueStore;
   BOOKMARKS_SECRET?: string;
   BOOKMARKS_ADMIN_TOKEN?: string;
   X_CLIENT_ID?: string;
   X_CLIENT_SECRET?: string;
 };
-
-export type PagesContext<Env> = {
-  request: Request;
-  params: Record<string, string | string[]>;
-  env: Env;
-  next: () => Promise<Response>;
-  waitUntil: (promise: Promise<unknown>) => void;
-};
-
-export type PagesFunction<Env> = (context: PagesContext<Env>) => Response | Promise<Response>;

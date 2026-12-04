@@ -4,9 +4,10 @@ import { matchesSecret, randomToken } from "./secret.ts";
 import { SNAPSHOT_KEY } from "./feed.ts";
 import { escapeHtml } from "../html.ts";
 import { TOKEN_KEY } from "./x.ts";
-import type { PagesContext, PagesEnv } from "./types.ts";
+import type { BookmarksEnv } from "./types.ts";
+import type { WorkerContext } from "../worker-context.ts";
 
-export async function handleConnect(context: PagesContext<PagesEnv>): Promise<Response> {
+export async function handleConnect(context: WorkerContext<BookmarksEnv>): Promise<Response> {
   const url = new URL(context.request.url);
   const key = url.searchParams.get("key") ?? context.request.headers.get("x-admin-token");
   if (!matchesSecret(key ?? undefined, context.env.BOOKMARKS_ADMIN_TOKEN)) {
@@ -32,7 +33,7 @@ export async function handleConnect(context: PagesContext<PagesEnv>): Promise<Re
   );
 }
 
-export async function handleCallback(context: PagesContext<PagesEnv>): Promise<Response> {
+export async function handleCallback(context: WorkerContext<BookmarksEnv>): Promise<Response> {
   const url = new URL(context.request.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");

@@ -27,7 +27,7 @@ CSS は `src/styles/global.css` に手で書きます。Tailwind はリセット
 
 本文の外部リンクは、先頭にリンク先サイトのファビコンを付けたインライン表示にし、下線は点線にします（`src/lib/remark-external-link.mjs`）。アイコンは Google の favicon サービス（`google.com/s2/favicons`）から CSS の背景として読むため、リンク先のドメインは Google に渡ります。画像を直接埋め込まないので、アイコンが取れないサイトでも崩れません。単独行に置いた URL はこれまでどおりカード表示で、この装飾は付きません（両者は別の仕組みです）。内部リンクと `slytxt.dev` 自身へのリンクは対象外です。
 
-`worker/index.ts` が入口です。`/api/likes`、`/api/bookmarks/*`、`/bm/<secret>/*`、`/feed/`、`/` を `src/lib/` の処理へ振り分け、それ以外は静的アセット（`ASSETS`）をそのまま返します。`functions/` の Pages Functions は、切り替えまでの間だけ同じ処理を呼ぶ薄い入口として残しています。詳細は次の節を見てください。
+`worker/index.ts` が入口です。`/api/likes`、`/api/bookmarks/*`、`/bm/<secret>/*`、`/feed/`、`/` を `src/lib/` の処理へ振り分け、それ以外は静的アセット（`ASSETS`）をそのまま返します。詳細は次の節を見てください。
 
 ### 短文フィード（D1 と Worker: slytxt-feed）
 
@@ -60,7 +60,7 @@ CSS は `src/styles/global.css` に手で書きます。Tailwind はリセット
 
 refresh token が失効すると、取得が失敗し続けます。症状は、一覧の notice が「Xとの接続の有効期限が切れている可能性があります」のまま変わらないこと、`bookmarks.json` の `errorKind` が `auth` のまま続くことです。その場合は再接続します。
 
-1. ブラウザで `https://slytxt.dev/api/bookmarks/connect?key=<管理トークン>` を開きます。管理トークンは環境変数 `BOOKMARKS_ADMIN_TOKEN` の値で、Cloudflare Pages の環境変数に登録されています（この文書には値を書きません）。`key` が一致しない場合は 404 になり、認可は始まりません。
+1. ブラウザで `https://slytxt.dev/api/bookmarks/connect?key=<管理トークン>` を開きます。管理トークンは Worker の secret `BOOKMARKS_ADMIN_TOKEN` の値です（この文書には値を書きません）。`key` が一致しない場合は 404 になり、認可は始まりません。
 2. X の認可画面で許可すると、`/api/bookmarks/callback` に戻り、新しいトークンが KV に保存されます。同時に古いスナップショットは消去されるので、次に一覧を開いた時点で取り直されます。
 3. 一覧の notice が消え、更新日時が新しくなれば復旧です。認可の途中で10分以上空くと state が失効してやり直しになります。
 

@@ -5,7 +5,7 @@
 | 役割 | 場所 |
 | --- | --- |
 | テーブル定義 | `db/likes/0001_init.sql` |
-| API（`GET` / `POST /api/likes`） | `functions/api/likes.ts` → `src/lib/likes/api.ts` |
+| API（`GET` / `POST /api/likes`） | `worker/index.ts` → `src/lib/likes/api.ts` |
 | 数え方と保存 | `src/lib/likes/store.ts` |
 | 記事ページのボタン | `src/components/LikeButton.astro`（`ArticleLayout` から置く） |
 
@@ -27,10 +27,10 @@
 npx wrangler@latest d1 execute slytxt-feed -c tools/feed-cloudflare/wrangler.toml --remote --file db/likes/0001_init.sql
 ```
 
-ローカルの `wrangler pages dev` で試すときも、同じファイルを `--local` で適用します。
+ローカルの `wrangler dev` で試すときも、同じファイルを `--local` で適用します。
 
 ```sh
-npx wrangler d1 execute slytxt-feed --local --config db/feed/wrangler.local.toml --file db/likes/0001_init.sql
+npx wrangler d1 execute slytxt-feed --local --file db/likes/0001_init.sql
 ```
 
 テーブルが無いまま API を叩くと、`/api/likes` は 503 と理由を返します（数が 0 に見えるだけにしないため）。
