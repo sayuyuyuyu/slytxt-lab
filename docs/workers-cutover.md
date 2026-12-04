@@ -1,0 +1,78 @@
+# Workers への切り替え手順
+
+サイト本体を Cloudflare Pages から Workers（Static Assets）へ移すための手順です。コードは `worker/index.ts` と `wrangler.jsonc` に入っています。切り替えの本体は Cloudflare 側の操作なので、ここでは順番と確認項目だけを書きます。
+
+## いまの状態
+
+- 本番は Cloudflare Pages（プロジェクト名 `slytxt`、GitHub 連携で main をビルド）。
+- Pages Functions（`functions/`）が `/feed/`、`/`、`/api/likes`、`/api/bookmarks/*`、`/bm/<secret>/*` を返しています。
+- `worker/index.ts` は同じ経路を Workers で返す実装です。`functions/` の各ファイルは共通処理（`src/lib/`）を呼ぶ薄い入口なので、`worker/` を追加しても Pages の挙動は変わりません。
+
+## 手順
+
+1. ローカルで確認する。
+
+   ```sh
+   pnpm build
+   npx wrangler d1 execute slytxt-feed --local --file db/feed/0001_init.sql
+   npx wrangler d1 execute slytxt-feed --local --file db/likes/0001_init.sql
+   npx wrangler dev
+   ```
+
+   `/`、`/feed/`、`/api/likes?slug=game/in-2026`、`/bm/<secret>/`、`/tech/`（301）、存在しない URL（404）を確認します。
+
+2. Worker をデプロイして、workers.dev で確認する。
+
+   ```sh
+   npx wrangler deploy
+   ```
+
+   `wrangler.jsonc` は `workers_dev: true` で、独自ドメインはまだ付けていません。`https://slytxt-site.<サブドメイン>.workers.dev` で 1 と同じ確認をします。D1 と KV は本番のものがそのまま見えるので、`/feed/` と `/bm/<secret>/` は本番データで確認できます。
+
+3. secret を登録する。
+
+   ```sh
+   npx wrangler secret put X_CLIENT_ID
+   npx wrangler secret put X_CLIENT_SECRET
+   npx wrangler secret put BOOKMARKS_ADMIN_TOKEN
+   npx wrangler secret put BOOKMARKS_SECRET
+   ```
+
+   値は Pages の環境変数と同じものです。`BOOKMARKS_SECRET` は URL に含まれる秘密文字列なので、workers.dev の URL を共有しないでください。
+
+4. 独自ドメインを付け替える。
+
+   - Pages のプロジェクトから `slytxt.dev` のカスタムドメインを外す。
+   - `wrangler.jsonc` に次を足す。
+
+     ```jsonc
+     "routes": [{ "pattern": "slytxt.dev", "custom_domain": true }]
+     ```
+
+   - `npx wrangler deploy` をもう一度実行し、`https://slytxt.dev/` が Worker から返ることを確認する。
+
+   切り替え中は数分だけ、Pages と Worker のどちらか一方が答えます。DNS の変更ではないので、名前解決が変わるまでの待ちはありません。
+
+5. GitHub 連携（Workers Builds）を設定する。
+
+   - Cloudflare の Workers & Pages で `slytxt-site` を開き、Settings → Builds でリポジトリとブランチ（`main`）を繋ぐ。
+   - ビルドコマンドは `pnpm install --frozen-lockfile && pnpm build`、デプロイコマンドは `npx wrangler deploy`。Node のバージョンは `.nvmrc` に合わせる。
+   - Pull Request のプレビューが必要なら、Pages のときと同じく PR ごとのデプロイを有効にする。
+
+6. `functions/` を削除する。
+
+   Worker が本番を返すようになったら、Pages Functions は不要です。`functions/` を丸ごと消し、`docs/architecture.md` と各 README の Pages Functions の記述を Worker に合わせます。`scripts/check-build.mjs` は `dist/` だけを見るので、この削除で壊れません。
+
+7. 後片付け。
+
+   Pages のプロジェクトは、戻せるように数日残してから削除します。`slytxt.pages.dev` も同じタイミングで消えます。
+
+## Workers Builds との関係
+
+- いま PR ごとに赤くなる `Workers Builds: slytxt-feed` は、feed の投稿 Worker（`tools/feed-cloudflare/`）のビルド設定です。サイト本体の切り替えとは別物で、必須チェックでもありません。
+- サイト本体を Workers にすると、`slytxt-site` の Workers Build が新しく増えます。こちらを必須チェックにするかは、GitHub の branch protection で決めます（現状は `ci` だけが必須）。
+- `slytxt-feed` の赤いチェックが邪魔なら、Workers & Pages の該当ビルド設定を無効にするか、ビルドのルートを `tools/feed-cloudflare` に直します。どちらもダッシュボードの操作です。
+
+## 戻すとき
+
+Pages のプロジェクトとカスタムドメインが残っていれば、Pages 側に `slytxt.dev` を付け直して再デプロイすれば戻せます。`functions/` を消した後は、`git revert` で戻します。

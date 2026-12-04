@@ -7,6 +7,7 @@ dist
 .wrangler/
 .env
 .env.*
+.dev.vars
 !.env.example
 
 # Local-only content samples. Real published content should use normal .md files.
