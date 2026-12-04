@@ -34,11 +34,11 @@ D1 データベースを作り、テーブルを適用します。作成済み�
 
 Pages プロジェクト（Cloudflare 上の名前は `slytxt`、ドメインは slytxt.dev）に D1 バインディングを追加します。Git 連携でデプロイしているため、Cloudflare のダッシュボードで **Settings → Bindings → Add → D1 database** を開き、変数名 `FEED`（`slytxt_feed` ではない。コードが `env.FEED` を読む）、データベース `slytxt-feed` を選びます（Production と Preview の両方）。バインディングは次のデプロイから効くので、追加したら Deployments から Retry deployment を実行します。バインディングが無い場合、`/feed/` は空の一覧を返します。バインディングはあるがテーブルが無い場合は、空の一覧に見せかけず 503 と理由を返します（設定の誤りに気づけるように）。
 
-Workers へ切り替えた後は、`wrangler.jsonc` の `d1_databases`（バインディング `FEED`）が同じ役割を持ちます（`docs/workers-cutover.md`）。
+本番は `wrangler.jsonc` の `d1_databases`（バインディング `FEED`）で同じデータベースを見ています。切り替え前の Pages プロジェクトにも同じバインディングが残っています（`docs/workers-cutover.md`）。
 
 ## ローカルで動かす
 
-サイトの Worker として動かす方法と、切り替え前の Pages として動かす方法があります。どちらも D1 はローカルで動きます。
+本番はサイトの Worker です。ローカルでは、Worker として動かす方法と、切り替え前の Pages Functions として動かす方法があります。どちらも D1 はローカルで動きます。
 
 Worker（`wrangler.jsonc`）:
 
