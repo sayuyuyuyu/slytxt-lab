@@ -19,11 +19,11 @@
 
 ### サイト本体（Cloudflare Workers）
 
-Astro（TypeScript）で静的生成し、Worker が配信します。コンテンツは `src/content/` の6コレクション（`tech` / `misc` / `comic` / `game` / `anime` / `projects`）で、ビルド時に Pagefind の検索インデックスも `dist/` へ生成します。デプロイは main へのマージで自動です。現在の本番はまだ Cloudflare Pages で、Workers への切り替え手順は `docs/workers-cutover.md` にあります。
+Astro（TypeScript）で静的生成し、Worker が配信します。コンテンツは `src/content/` の6コレクション（`tech` / `misc` / `comic` / `game` / `anime` / `projects`）で、ビルド時に Pagefind の検索インデックスも `dist/` へ生成します。ドメイン `slytxt.dev` は Worker に付いていて、Pages のプロジェクトは片付け待ちです（`docs/workers-cutover.md`）。
 
 CSS は `src/styles/global.css` に手で書きます。Tailwind はリセット（preflight）のためだけに入れていて、`@import "tailwindcss" source(none)` でユーティリティの自動生成を止めています。走査を有効にすると、記事本文やスクリプト中の単語（`hidden`、`grid` など）がクラス名として拾われ、未使用のユーティリティが配信 CSS に混ざります。`.container` のように本体のクラス名と衝突してレイアウトを変えた例があるため、ユーティリティを意図的に使うときは `@source` を明示してください（#692 / #693）。
 
-短文フィードの公開一覧（`/feed/`）とトップの最新3件は、Astro がビルドした HTML を雛形にし、`functions/feed/index.ts` と `functions/index.ts` が D1（`FEED`）から読んだ投稿を差し込みます。トップの記事一覧と Projects は静的のままです。
+短文フィードの公開一覧（`/feed/`）とトップの最新3件は、Astro がビルドした HTML を雛形にし、サイトの Worker が D1（`FEED`）から読んだ投稿を差し込みます。トップの記事一覧と Projects は静的のままです。
 
 本文の外部リンクは、先頭にリンク先サイトのファビコンを付けたインライン表示にし、下線は点線にします（`src/lib/remark-external-link.mjs`）。アイコンは Google の favicon サービス（`google.com/s2/favicons`）から CSS の背景として読むため、リンク先のドメインは Google に渡ります。画像を直接埋め込まないので、アイコンが取れないサイトでも崩れません。単独行に置いた URL はこれまでどおりカード表示で、この装飾は付きません（両者は別の仕組みです）。内部リンクと `slytxt.dev` 自身へのリンクは対象外です。
 
@@ -106,6 +106,6 @@ refresh token が失効すると、取得が失敗し続けます。症状は、
 
 ## デプロイ
 
-- サイト本体は main へのマージで Cloudflare が自動デプロイします（現在は Pages、切り替え後は Workers Builds）。ローカルで Worker を確かめるときは `pnpm build` のあと `npx wrangler dev` です。手でデプロイするときは `npx wrangler deploy` です（設定は `wrangler.jsonc`）。
+- サイト本体は Cloudflare Workers（`slytxt-site`）。ドメイン `slytxt.dev` は `wrangler.jsonc` の `routes` で付けています。手でデプロイするときは `pnpm build` のあと `npx wrangler deploy` です。GitHub 連携（Workers Builds）はまだ繋いでいないため、マージ後の自動反映は未設定です（`docs/workers-cutover.md`）。ローカルで確かめるときは `npx wrangler dev`。
 - 2つの Worker（media / feed）は `npx wrangler deploy -c tools/<対象>/wrangler.toml` で個別にデプロイします。wrangler はリポジトリの依存には足しません。
 - Workers への切り替え手順、secret の登録、独自ドメインの付け替え、`Workers Builds: slytxt-feed` との関係は `docs/workers-cutover.md` にまとめています。

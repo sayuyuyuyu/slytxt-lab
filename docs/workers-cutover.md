@@ -2,11 +2,12 @@
 
 サイト本体を Cloudflare Pages から Workers（Static Assets）へ移すための手順です。コードは `worker/index.ts` と `wrangler.jsonc` に入っています。切り替えの本体は Cloudflare 側の操作なので、ここでは順番と確認項目だけを書きます。
 
-## いまの状態
+## いまの状態（2026-12-04）
 
-- 本番は Cloudflare Pages（プロジェクト名 `slytxt`、GitHub 連携で main をビルド）。
-- Pages Functions（`functions/`）が `/feed/`、`/`、`/api/likes`、`/api/bookmarks/*`、`/bm/<secret>/*` を返しています。
-- `worker/index.ts` は同じ経路を Workers で返す実装です。`functions/` の各ファイルは共通処理（`src/lib/`）を呼ぶ薄い入口なので、`worker/` を追加しても Pages の挙動は変わりません。
+- 本番は Cloudflare Workers（`slytxt-site`）。`slytxt.dev` は `wrangler.jsonc` の `routes`（`custom_domain`）で付いている。手順の 1〜4 は実施済み。
+- 残りは secret の登録（手順 3）と Workers Builds の接続（手順 5）、`functions/` の削除（手順 6）。
+- Pages のプロジェクト（`slytxt`）はドメインを外した状態で残っている。戻すときは手順の最後を見る。
+- `functions/` の各ファイルは、共通処理（`src/lib/`）を呼ぶ薄い入口。Worker は同じ処理を `worker/index.ts` から呼ぶ。
 
 ## 手順
 
@@ -38,9 +39,9 @@
    npx wrangler secret put BOOKMARKS_SECRET
    ```
 
-   値は Pages の環境変数と同じものです。`BOOKMARKS_SECRET` は URL に含まれる秘密文字列なので、workers.dev の URL を共有しないでください。
+   値は Pages の環境変数と同じものです。`BOOKMARKS_SECRET` は URL に含まれる秘密文字列なので、workers.dev の URL を共有しないでください。secret が未設定の間は `/bm/` と `/api/bookmarks/*` が 404 になります。
 
-4. 独自ドメインを付け替える。
+4. 独自ドメインを付け替える（実施済み）。
 
    - Pages のプロジェクトから `slytxt.dev` のカスタムドメインを外す。
    - `wrangler.jsonc` に次を足す。
@@ -51,7 +52,7 @@
 
    - `npx wrangler deploy` をもう一度実行し、`https://slytxt.dev/` が Worker から返ることを確認する。
 
-   切り替え中は数分だけ、Pages と Worker のどちらか一方が答えます。DNS の変更ではないので、名前解決が変わるまでの待ちはありません。
+   領域の付け替え中は、Pages と Worker のどちらか一方だけが答えられるので、短い間だけ応答しない時間がある。DNS の変更ではないので、名前解決の待ちはない。切り替わったかは `curl -s -o /dev/null -w '%{http_code}' https://slytxt.dev/about.html` が `307` を返すかで分かる（Pages は 404）。
 
 5. GitHub 連携（Workers Builds）を設定する。
 

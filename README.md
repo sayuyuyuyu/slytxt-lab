@@ -4,7 +4,7 @@
 [![Last commit](https://img.shields.io/github/last-commit/sayuyuyuyu/slytxt-lab)](https://github.com/sayuyuyuyu/slytxt-lab/commits/main)
 [![Website](https://img.shields.io/badge/website-slytxt.dev-blue)](https://slytxt.dev/)
 
-個人のメモと制作物を置くサイト [slytxt.dev](https://slytxt.dev/) のソースです。Astro / TypeScript / Pagefind で作り、Cloudflare で配信しています（現在は Pages。Workers への移行コードは `worker/` と `wrangler.jsonc` にあり、切り替えは `docs/workers-cutover.md` の手順で行います）。CSS は `src/styles/global.css` に手で書き、ブラウザ間の差異を埋めるリセット（Tailwind の preflight）だけを Tailwind から借りています。スタイルは Tailwind のユーティリティではなく独自クラスで当てます。
+個人のメモと制作物を置くサイト [slytxt.dev](https://slytxt.dev/) のソースです。Astro / TypeScript / Pagefind で作り、Cloudflare Workers（Static Assets）で配信しています（設定は `wrangler.jsonc`）。ドメインは Worker に付いていて、Pages のプロジェクトは片付け待ちです（`docs/workers-cutover.md`）。CSS は `src/styles/global.css` に手で書き、ブラウザ間の差異を埋めるリセット（Tailwind の preflight）だけを Tailwind から借りています。スタイルは Tailwind のユーティリティではなく独自クラスで当てます。
 
 コンテンツは `src/content/` に置きます（技術記事は `tech/`、漫画は `comic/`、ゲームは `game/`、アニメは `anime/`、それ以外は `misc/`、制作物は `projects/`）。
 
@@ -55,4 +55,4 @@ npx wrangler dev    # 静的アセットと /feed/・/api/* を Worker として
 
 `main` の branch protection は strict で、必須チェックは `ci` だけです。main が進むと PR の required check が「expected」のままになり merge が弾かれるため、`land.sh` は `scripts/merge-pr.sh` を呼んで先に `gh pr update-branch` します。`merge-pr.sh` は auto-merge を有効にするだけで、マージは待ちません。
 
-既知の失敗: `Workers Builds: slytxt-feed` はすべての PR で赤になります（feed の投稿 Worker のビルド設定の問題で、必須チェックではありません）。`ci` と `Cloudflare Pages` が通っていればマージできます。サイト本体を Workers へ移す手順と、このチェックとの関係は `docs/workers-cutover.md` にまとめています。
+既知の失敗: `Workers Builds: slytxt-feed` はすべての PR で赤になります（feed の投稿 Worker のビルド設定の問題で、必須チェックではありません）。`ci` が通ればマージできます。サイト本体は Workers で配信していて、デプロイのコマンドと残りの手順は `docs/workers-cutover.md` にまとめています。
