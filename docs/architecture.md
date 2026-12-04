@@ -25,7 +25,7 @@ CSS は `src/styles/global.css` に手で書きます。Tailwind はリセット
 
 短文フィードの公開一覧（`/feed/`）とトップの最新3件は、Astro がビルドした HTML を雛形にし、`functions/feed/index.ts` と `functions/index.ts` が D1（`FEED`）から読んだ投稿を差し込みます。トップの記事一覧と Projects は静的のままです。
 
-`functions/` の Pages Functions は、短文フィードの一覧と、X のブックマークの配信を担当します。詳細は次の節を見てください。
+`functions/` の Pages Functions は、短文フィードの一覧と、記事のいいねの受付と、X のブックマークの配信を担当します。詳細は次の節を見てください。
 
 ### 短文フィード（D1 と Pages Functions、Worker: slytxt-feed）
 
@@ -35,6 +35,15 @@ CSS は `src/styles/global.css` に手で書きます。Tailwind はリセット
 - 書き込みは Worker `slytxt-feed`（feed.slytxt.dev、コードは `tools/feed-cloudflare/`）です。投稿画面（PWA）と API を持ち、Cloudflare Access で本人だけに絞ります。入口は `src/index.mjs`、処理本体は `src/lib/feed/api.ts` と `src/lib/feed/compose.ts` を共有します。
 - 添付画像は R2 `slytxt-writer-media` の `pub/` に置き、公開 URL は media Worker が配信します（メディアの節と同じ）。
 - リンクカードは投稿時にサーバーが OGP を取り、`link` 列に単一オブジェクトの JSON で保存します。削除は論理削除で、公開側は `deleted_at IS NULL` だけを読みます。
+
+### いいね（D1）
+
+記事ページの「いいね」は Pages Functions（`functions/api/likes.ts` → `src/lib/likes/api.ts`）が受け付け、短文フィードと同じ D1（`slytxt-feed`、バインディング `FEED`）の `article_likes` に1行ずつ積みます。テーブルは `db/likes/0001_init.sql`、形と適用方法は `db/likes/README.md` です。
+
+- 対象は記事だけで、Projects と短文フィードは含みません。slug はカテゴリと記事 slug を合わせた `tech/2026-11-04` の形です。
+- ログインはありません。初回の送信時に `slytxt_visitor` の cookie（UUID、HttpOnly、1年）を配り、`(slug, visitor)` の主キーで二重押下を弾きます。別のブラウザや cookie を消した場合は別の1票になります。
+- 件数は `GET /api/likes?slug=...` で返し、記事ページのボタンが読み込み後に出すので、初期表示はブロックしません。書き込みは同じ URL への `POST` です。
+- 集計は `article_likes` を slug で数えるだけで、管理画面はありません。
 
 ### X のブックマーク（Pages Functions）
 

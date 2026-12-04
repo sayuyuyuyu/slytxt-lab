@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 短文フィードの運用コマンド。長いオプションを打たなくて済むようにまとめたもの。
 
-  ./scripts/feed.sh db                 テーブルを本番 D1 に適用（db/feed/0001_init.sql）
+  ./scripts/feed.sh db                 テーブルを本番 D1 に適用（db/*/*.sql）
   ./scripts/feed.sh sql "SELECT ..."   本番 D1 で SQL を実行
   ./scripts/feed.sh tables             テーブル一覧を出す
   ./scripts/feed.sh deploy             投稿 Worker（feed.slytxt.dev）をデプロイ
@@ -21,7 +21,9 @@ wrangler() { npx -y wrangler@latest "$@"; }
 
 case "${1:-}" in
   db)
-    wrangler d1 execute slytxt-feed -c "$config" --remote --file "$root/db/feed/0001_init.sql"
+    for file in "$root"/db/*/*.sql; do
+      wrangler d1 execute slytxt-feed -c "$config" --remote --file "$file"
+    done
     ;;
   sql)
     [ $# -ge 2 ] || { echo '使い方: ./scripts/feed.sh sql "SELECT ..."' >&2; exit 2; }
@@ -34,7 +36,9 @@ case "${1:-}" in
     wrangler deploy -c "$config"
     ;;
   local-db)
-    wrangler d1 execute slytxt-feed -c "$config" --local --file "$root/db/feed/0001_init.sql"
+    for file in "$root"/db/*/*.sql; do
+      wrangler d1 execute slytxt-feed -c "$config" --local --file "$file"
+    done
     ;;
   *)
     usage

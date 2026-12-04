@@ -256,6 +256,38 @@ test("site: 検索ページは廃止されている", async ({ page }) => {
   expect(response.status()).toBe(404);
 });
 
+test("site: いいねで数が増え、二重送信しない", async ({ page }) => {
+  let count = 3;
+  let liked = false;
+  let posts = 0;
+  await page.route("**/api/likes**", async (route) => {
+    if (route.request().method() === "POST") {
+      posts += 1;
+      if (!liked) {
+        liked = true;
+        count += 1;
+      }
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ count, liked })
+    });
+  });
+
+  await page.goto(`${SITE_URL}/articles/comic/e2e-embed/`);
+  const button = page.locator("[data-like-button]");
+  await expect(button.locator("[data-like-count]")).toHaveText("3");
+  await button.click();
+  await expect(button.locator("[data-like-count]")).toHaveText("4");
+  await expect(button).toBeDisabled();
+  expect(posts).toBe(1);
+
+  await page.reload();
+  await expect(button.locator("[data-like-count]")).toHaveText("4");
+  await expect(button).toBeDisabled();
+});
+
 test("site: 記事0件のカテゴリではタグ絞り込みを出さない", async ({ page }) => {
 
   await page.goto(`${SITE_URL}/articles/tech/`);
@@ -318,6 +350,11 @@ test.describe("site: JavaScript 無効", () => {
     await page.goto(`${SITE_URL}/articles/`);
     await expect(page.locator(".tag-filter__note")).toBeVisible();
     await expect(page.locator("[data-tag-filter] [data-tag-chip]").first()).toBeVisible();
+  });
+
+  test("site: JavaScript 無効ならいいねのボタンを出さない", async ({ page }) => {
+    await page.goto(`${SITE_URL}/articles/comic/e2e-embed/`);
+    await expect(page.locator("[data-like-button]")).toBeHidden();
   });
 });
 
