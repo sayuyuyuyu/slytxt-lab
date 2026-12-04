@@ -56,6 +56,7 @@ let checkedNoindex = 0;
 let checkedSkipLinks = 0;
 let checkedHeadLinks = 0;
 let checkedFeedMarkers = 0;
+let checkedTagFilters = 0;
 let checkedStructured = 0;
 let checkedAriaRefs = 0;
 let checkedImgAlts = 0;
@@ -333,6 +334,11 @@ for (const file of htmlFiles) {
       if (html.includes(marker)) checkedFeedMarkers++;
       else issues.push(`${relative}: missing ${marker}`);
   }
+  const tagChips = html.includes("data-tag-chip=");
+  const tagEmpty = html.includes("data-tag-empty");
+  if (tagChips && tagEmpty) checkedTagFilters++;
+  else if (tagChips) issues.push(`${relative}: タグのチップはあるが、絞り込みの空メッセージが無い`);
+  else if (tagEmpty) issues.push(`${relative}: タグのチップが無いのに、絞り込みの空メッセージとスクリプトがある`);
   if (!html.includes('id="main-content"'))
     issues.push(`${relative}: missing skip-link target`);
   if (/<a\b[^>]*\bhref="#main-content"[^>]*>/.test(html))
@@ -717,5 +723,5 @@ for (const [directory, suffix] of [
 }
 assert.deepEqual(issues, [], issues.join("\n"));
 console.log(
-  `Checked ${htmlFiles.length} HTML pages, ${checkedTitles} titles, ${checkedDescriptions} descriptions, ${checkedLangs} html langs, ${checkedCharsets} charsets, ${checkedViewports} viewports, ${checkedThemeColors} theme colors, ${checkedHeadLinks} head links, ${checkedSocial} social metas, ${checkedArticleTimes} article times, ${checkedCanonicals} canonical urls, ${checkedLinks} local links/assets, ${checkedFragments} fragment links, ${checkedImages} og images, ${checkedImgAlts} img alts, ${checkedXmlUrls} XML urls, ${checkedSitemapPages} sitemap pages, ${checkedSitemapLastmods} sitemap lastmods, ${checkedSitemapExclusions} sitemap exclusions, ${checkedRssMeta} rss channel metas, ${checkedRssItems} rss item fields, ${checkedPagefindAssets} Pagefind assets, ${checkedRobotsRules} robots rules, ${checkedRedirects} redirects, ${checkedHeaders} response headers, ${checkedNoindex} noindex checks, ${checkedSkipLinks} skip links, ${checkedFeedMarkers} feed markers and ${checkedStructured} structured data, ${checkedAriaRefs} aria/label references.`,
+  `Checked ${htmlFiles.length} HTML pages, ${checkedTitles} titles, ${checkedDescriptions} descriptions, ${checkedLangs} html langs, ${checkedCharsets} charsets, ${checkedViewports} viewports, ${checkedThemeColors} theme colors, ${checkedHeadLinks} head links, ${checkedSocial} social metas, ${checkedArticleTimes} article times, ${checkedCanonicals} canonical urls, ${checkedLinks} local links/assets, ${checkedFragments} fragment links, ${checkedImages} og images, ${checkedImgAlts} img alts, ${checkedXmlUrls} XML urls, ${checkedSitemapPages} sitemap pages, ${checkedSitemapLastmods} sitemap lastmods, ${checkedSitemapExclusions} sitemap exclusions, ${checkedRssMeta} rss channel metas, ${checkedRssItems} rss item fields, ${checkedPagefindAssets} Pagefind assets, ${checkedRobotsRules} robots rules, ${checkedRedirects} redirects, ${checkedHeaders} response headers, ${checkedNoindex} noindex checks, ${checkedSkipLinks} skip links, ${checkedFeedMarkers} feed markers, ${checkedTagFilters} tag filters and ${checkedStructured} structured data, ${checkedAriaRefs} aria/label references.`,
 );

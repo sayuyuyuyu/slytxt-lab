@@ -27,7 +27,7 @@ const tags = tagCounts(await getProjects());
   />
   <section class="listing" aria-label="Projects listing">
     <div class="container">
-      <TagFilter tags={tags} basePath="/projects" />
+      {page.totalEntries > 0 && <TagFilter tags={tags} basePath="/projects" />}
       {
         page.entries.length > 0 ? (
           <div class="project-grid">
