@@ -5,9 +5,9 @@
 ## いまの状態（2026-12-04）
 
 - 本番は Cloudflare Workers（`slytxt-site`）。`slytxt.dev` は `wrangler.jsonc` の `routes`（`custom_domain`）で付いている。手順の 1〜4 は実施済み。
-- 残りは secret の登録（手順 3）と Workers Builds の接続（手順 5）、`functions/` の削除（手順 6）。
+- 残りは secret の登録（手順 3）と Pages プロジェクトの削除（手順 7）。Workers Builds（手順 5）と `functions/` の削除（手順 6）は実施済み。
 - Pages のプロジェクト（`slytxt`）はドメインを外した状態で残っている。戻すときは手順の最後を見る。
-- `functions/` の各ファイルは、共通処理（`src/lib/`）を呼ぶ薄い入口。Worker は同じ処理を `worker/index.ts` から呼ぶ。
+- 経路の処理は `src/lib/` にあり、`worker/index.ts` が呼ぶ。Pages Functions（`functions/`）は削除した。
 
 ## 手順
 
@@ -60,13 +60,13 @@
    - ビルドコマンドは `pnpm install --frozen-lockfile && pnpm build`、デプロイコマンドは `npx wrangler deploy`。Node のバージョンは `.nvmrc` に合わせる。
    - Pull Request のプレビューが必要なら、Pages のときと同じく PR ごとのデプロイを有効にする。
 
-6. `functions/` を削除する。
+6. `functions/` を削除する（実施済み）。
 
-   Worker が本番を返すようになったら、Pages Functions は不要です。`functions/` を丸ごと消し、`docs/architecture.md` と各 README の Pages Functions の記述を Worker に合わせます。`scripts/check-build.mjs` は `dist/` だけを見るので、この削除で壊れません。
+   Worker が本番を返すようになったら、Pages Functions は不要です。`functions/` を丸ごと消し、`docs/architecture.md` と各 README の記述を Worker に合わせます。`scripts/check-build.mjs` は `dist/` だけを見るので、この削除で壊れません。
 
 7. 後片付け。
 
-   Pages のプロジェクトは、戻せるように数日残してから削除します。`slytxt.pages.dev` も同じタイミングで消えます。
+   Pages のプロジェクトは、戻せるように数日残してから削除します。`slytxt.pages.dev` も同じタイミングで消えます（まだ残っています）。
 
 ## Workers Builds との関係
 

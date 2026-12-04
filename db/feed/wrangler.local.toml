@@ -1,8 +1,0 @@
-name = "slytxt-feed-local"
-compatibility_date = "2025-06-01"
-
-[[d1_databases]]
-binding = "FEED"
-database_name = "slytxt-feed"
-
-database_id = "00000000-0000-0000-0000-000000000000"

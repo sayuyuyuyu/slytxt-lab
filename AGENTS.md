@@ -27,7 +27,7 @@
 
 - 編集直後の確認は `pnpm run preflight`（`scripts/preflight.sh`）。型・テスト・UI 文字を回す。ビルドと生成物の検証は含めない（速さのため）。
 - UI またはコンテンツを変更したら、可能な範囲で `pnpm check` と `pnpm run verify` を実行する。pnpm が無い環境では `./scripts/verify.sh`（同じ検証を node_modules の実行ファイルで回す）。
-- Cloudflare Pages の Pull Request プレビューが利用できる場合は、主要ページの表示も確認する。
+- Cloudflare Workers の Pull Request プレビュー（Workers Builds）が利用できる場合は、主要ページの表示も確認する。
 
 # Issue ループ
 

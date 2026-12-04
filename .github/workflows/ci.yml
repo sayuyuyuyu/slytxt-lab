@@ -69,6 +69,9 @@ jobs:
       - name: Check generated links
         run: pnpm run check:build
 
+      - name: Check worker config
+        run: pnpm run check:worker
+
       - name: Check no comments
         run: pnpm run check:comments
 

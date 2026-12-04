@@ -3,7 +3,8 @@ import { lastJstBoundary } from "./format.ts";
 import { renderEmbed, renderHtml, renderJson, renderRss } from "./render.ts";
 import { matchesSecret } from "./secret.ts";
 import { site } from "../site.ts";
-import type { BookmarkSnapshot, KeyValueStore, PagesContext, PagesEnv } from "./types.ts";
+import type { BookmarkSnapshot, BookmarksEnv, KeyValueStore } from "./types.ts";
+import type { WorkerContext } from "../worker-context.ts";
 import { createXClient } from "./x.ts";
 
 export const FETCH_COUNT = 100;
@@ -72,7 +73,7 @@ function render(format: FeedFormat, snapshot: BookmarkSnapshot | null, origin: s
 }
 
 export async function handleFeed(
-  context: PagesContext<PagesEnv>,
+  context: WorkerContext<BookmarksEnv>,
   format: FeedFormat
 ): Promise<Response> {
   const secret = context.env.BOOKMARKS_SECRET;

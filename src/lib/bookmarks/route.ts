@@ -1,5 +1,6 @@
 import { handleFeed, type FeedFormat } from "./page.ts";
-import type { PagesContext, PagesEnv } from "./types.ts";
+import type { BookmarksEnv } from "./types.ts";
+import type { WorkerContext } from "../worker-context.ts";
 
 const FORMATS: Record<string, FeedFormat> = {
   "": "html",
@@ -20,7 +21,7 @@ export function bookmarkParams(pathname: string): { secret: string; path: string
   return { secret, path: match[2] ?? "" };
 }
 
-export function handleBookmarkFeed(context: PagesContext<PagesEnv>): Response | Promise<Response> {
+export function handleBookmarkFeed(context: WorkerContext<BookmarksEnv>): Response | Promise<Response> {
   const raw = context.params.path;
   const segments = Array.isArray(raw) ? raw : raw ? [raw] : [];
   const format = FORMATS[segments.join("/")];
