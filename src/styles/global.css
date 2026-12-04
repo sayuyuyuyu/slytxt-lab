@@ -1090,6 +1090,24 @@ html.light .theme-toggle__icon--sun {
   color: var(--accent-strong);
   text-decoration: underline;
 }
+.article-body a.external-link {
+  text-decoration-style: dotted;
+  text-underline-offset: 0.2em;
+}
+.article-body a.external-link::before {
+  content: "";
+  display: inline-block;
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 0.3em;
+  vertical-align: -0.15em;
+  border-radius: 3px;
+  background-color: var(--c-white-100);
+  background-image: var(--link-icon);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100%;
+}
 .article-body pre {
   max-width: 100%;
   overflow-x: auto;
