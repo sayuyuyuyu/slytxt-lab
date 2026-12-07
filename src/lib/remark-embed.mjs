@@ -150,6 +150,7 @@ function safeImageUrl(raw, base) {
 }
 
 export async function fetchOgp(url) {
+  if (process.env.SLYTXT_SKIP_OGP === "1") return null;
   if (ogpCache.has(url)) return ogpCache.get(url);
   const promise = (async () => {
     try {

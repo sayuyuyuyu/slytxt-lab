@@ -20,6 +20,7 @@ jobs:
   ci:
     name: ci
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -41,30 +42,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Start build in background
-        run: |
-          ( pnpm build > "${RUNNER_TEMP}/ci-build.log" 2>&1; echo $? > "${RUNNER_TEMP}/ci-build.exit" ) < /dev/null > /dev/null 2>&1 &
-
       - name: Check
         run: pnpm check
 
       - name: Test
         run: pnpm test
 
-      - name: Wait for build
-        run: |
-          for _ in $(seq 1 300); do
-            if [ -f "${RUNNER_TEMP}/ci-build.exit" ]; then
-              break
-            fi
-            sleep 1
-          done
-          cat "${RUNNER_TEMP}/ci-build.log"
-          code="$(cat "${RUNNER_TEMP}/ci-build.exit" 2>/dev/null || echo 1)"
-          if [ "${code}" != "0" ]; then
-            echo "::error::pnpm build failed with exit code ${code}"
-            exit 1
-          fi
+      - name: Build
+        run: pnpm build
 
       - name: Check generated links
         run: pnpm run check:build
@@ -80,6 +65,12 @@ jobs:
 
       - name: Check UI text allowlist
         run: pnpm run check:ui-text
+
+      - name: Check Obsidian plugin
+        run: |
+          pnpm --dir tools/obsidian-slytxt install --frozen-lockfile
+          pnpm --dir tools/obsidian-slytxt run typecheck
+          pnpm --dir tools/obsidian-slytxt run build
 
   e2e:
     name: e2e

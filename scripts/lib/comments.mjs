@@ -56,16 +56,20 @@ export function jsComments(text) {
   const insideLiteral = (pos) =>
     literals.some((literal) => pos >= literal.start && pos < literal.end);
 
+  const overlaps = (start, end) =>
+    found.some((item) => start < item.end && end > item.start);
+
   for (const match of text.matchAll(/\/\*[\s\S]*?\*\//g)) {
     const start = match.index ?? 0;
-    if (insideLiteral(start)) continue;
-    add(start, start + match[0].length, "block");
+    const end = start + match[0].length;
+    if (insideLiteral(start) || overlaps(start, end)) continue;
+    add(start, end, "block");
   }
   for (const match of text.matchAll(/\/\/[^\n]*/g)) {
     const start = match.index ?? 0;
-    if (insideLiteral(start)) continue;
-    if (found.some((item) => start >= item.start && start < item.end)) continue;
-    add(start, start + match[0].length, "line");
+    const end = start + match[0].length;
+    if (insideLiteral(start) || overlaps(start, end)) continue;
+    add(start, end, "line");
   }
   found.sort((a, b) => a.start - b.start);
   return found;
@@ -85,7 +89,8 @@ function frontmatter(text) {
     if (lines[i].trim() === "---") {
       const code = lines.slice(open + 1, i).join("\n");
       const offset = lines.slice(0, open + 1).join("\n").length + 1;
-      return { code, offset };
+      const bodyStart = lines.slice(0, i + 1).join("\n").length + 1;
+      return { code, offset, bodyStart };
     }
   }
   return null;
@@ -226,8 +231,9 @@ export function astroComments(text) {
     { open: "<script", close: "</script>", scan: jsComments },
     { open: "<style", close: "</style>", scan: cssComments },
   ];
+  const bodyStart = fm ? Math.min(fm.bodyStart, text.length) : 0;
   for (const { open, close, scan } of blocks) {
-    let from = 0;
+    let from = bodyStart;
     while (true) {
       const start = text.indexOf(open, from);
       if (start === -1) break;

@@ -49,15 +49,16 @@ QUEUE_MODE="$mode" ISSUES_JSON="$issues" PRS_JSON="$prs" node --input-type=modul
 const issues = JSON.parse(process.env.ISSUES_JSON || "[]");
 const prs = JSON.parse(process.env.PRS_JSON || "[]");
 const skipLabels = new Set(["blocked", "question"]);
-const closePattern = /(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b/i;
+const closePattern = /(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b/gi;
 const branchPattern = /(?:^|[-_/])issue[-_](\d+)(?:[-_]|$)/i;
 
 function referenced(issueNumber) {
   for (const pr of prs) {
     const body = pr.body || "";
     const head = pr.headRefName || "";
-    const m = body.match(closePattern);
-    if (m && Number(m[1]) === issueNumber) return true;
+    for (const m of body.matchAll(closePattern)) {
+      if (Number(m[1]) === issueNumber) return true;
+    }
     const b = head.match(branchPattern);
     if (b && Number(b[1]) === issueNumber) return true;
   }
