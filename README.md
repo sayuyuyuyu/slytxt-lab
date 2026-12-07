@@ -49,7 +49,7 @@ npx wrangler dev    # 静的アセットと /feed/・/api/* を Worker として
 
 コードにコメントは残しません。`pnpm run check:comments`（`scripts/check-comments.mjs`）が対象ファイル内のコメントを検出し、ファイルと行を報告します。
 
-- 対象は `src/`、`worker/`、`scripts/`、`db/`、`.github/`、`tests/`、`e2e/`、`tools/*/src/`、`tools/*/public/app.js`、ルート直下の設定ファイルです。
+- 対象は `src/`、`worker/`、`scripts/`、`db/`、`.github/`、`tests/`、`e2e/`、`tools/*/src/`、`tools/*/main.ts`、`tools/*/public/app.js`、ルート直下の設定ファイルです。
 - 検出器は `scripts/lib/comments.mjs` にあり、`tests/check-comments.test.mjs` で誤検出と取りこぼしを防いでいます。
 - 拡張子の無いファイル（`.gitignore` など）とツールの CSS（`tools/*/styles.css`、`tools/*/public/style.css`）は対象外です。
 

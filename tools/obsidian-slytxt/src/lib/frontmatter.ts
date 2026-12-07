@@ -97,7 +97,7 @@ export function isEmbedOnlyLine(line: string): boolean {
   const text = line.trim();
   if (/^https?:\/\/\S+$/.test(text)) return true;
   if (/^<https?:\/\/\S+>$/.test(text)) return true;
-  if (/^!\[[^\]]*\]\(\S*\)$/.test(text)) return true;
+  if (/^!\[[^\]]*\]\(\s*(?:[^\s)]+(?:\s+(?:"[^"]*"|'[^']*'))?)?\s*\)$/.test(text)) return true;
   if (/^!\[\[[^\]]+\]\]$/.test(text)) return true;
   const link = text.match(/^\[([^\]]+)\]\((\S+)\)$/);
   return link ? link[1] === link[2] : false;

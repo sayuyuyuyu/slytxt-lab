@@ -23,12 +23,21 @@ function linkify(text: string): string {
 }
 
 function stripCardUrl(body: string, cardUrl: string): string {
-  if (body.includes(cardUrl)) return body.split(cardUrl).join("");
-  const trimmed = cardUrl.endsWith("/") ? cardUrl.slice(0, -1) : `${cardUrl}/`;
-  if (body.includes(trimmed)) return body.split(trimmed).join("");
-  const first = body.match(/https?:\/\/[^\s<>"'）)】]+/);
-  if (first) return body.replace(first[0], "");
-  return body;
+  const matches = [...body.matchAll(URL_IN_TEXT)].map((match) => ({
+    url: match[0],
+    start: match.index ?? 0,
+    end: (match.index ?? 0) + match[0].length
+  }));
+  if (matches.length === 0) return body;
+  const target = cardUrl.replace(/\/$/, "");
+  const exact = matches.filter((item) => item.url.replace(/\/$/, "") === target);
+  const toRemove = exact.length > 0 ? exact : [matches[0]];
+  let result = body;
+  for (let index = toRemove.length - 1; index >= 0; index -= 1) {
+    const { start, end } = toRemove[index];
+    result = result.slice(0, start) + result.slice(end);
+  }
+  return result;
 }
 
 function renderBody(body: string, cardUrl?: string): string {
