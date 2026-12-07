@@ -1,4 +1,3 @@
-import type { PublishCategory } from "./slug";
 export type FrontmatterInput = {
   title: string;
   description: string;
@@ -20,10 +19,20 @@ const MANAGED_KEYS = new Set([
   "category"
 ]);
 
+export function splitFrontmatter(raw: string): { frontmatter: string; body: string } {
+  const normalized = String(raw ?? "").replace(/\r\n?/g, "\n");
+  const match = normalized.match(/^---\n(?:([\s\S]*?)\n)?---(?:\n|$)/);
+  if (!match) return { frontmatter: "", body: normalized };
+  return {
+    frontmatter: match[1] ?? "",
+    body: normalized.slice(match[0].length)
+  };
+}
+
 export function extractExtras(rawFrontmatter: string): string[] {
   const extras: string[] = [];
   let keeping = false;
-  for (const line of String(rawFrontmatter ?? "").split("\n")) {
+  for (const line of String(rawFrontmatter ?? "").replace(/\r\n?/g, "\n").split("\n")) {
     if (line.trim() === "") continue;
     const key = line.match(/^([A-Za-z0-9_-]+)\s*:/)?.[1];
     if (key !== undefined) {
@@ -32,7 +41,9 @@ export function extractExtras(rawFrontmatter: string): string[] {
       continue;
     }
 
-    if (keeping && /^\s/.test(line)) extras.push(line.replace(/\s+$/, ""));
+    if (keeping && (/^\s/.test(line) || /^-(?:\s|$)/.test(line))) {
+      extras.push(line.replace(/\s+$/, ""));
+    }
   }
   return extras;
 }
@@ -40,11 +51,21 @@ export function extractExtras(rawFrontmatter: string): string[] {
 function quote(value: string): string {
   if (value === "") return '""';
   const needsQuote =
-    /^[\s]|[\s]$/.test(value) ||
+    /^\s|\s$/.test(value) ||
     /^[-?:,[\]{}#&*!|>'"%@`]/.test(value) ||
-    /: | #|[\n"\\]/.test(value) ||
-    /^(true|false|yes|no|null|~|-?\d+(\.\d+)?)$/i.test(value);
-  return needsQuote ? `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n")}"` : value;
+    /:(?:\s|$)|\s#|[\[\]{},\n\r\t"\\]/.test(value) ||
+    /^(?:true|false|yes|no|on|off|null|~|[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[+-]?0x[0-9a-f]+|[+-]?0o[0-7]+|[+-]?\.(?:inf|nan))$/i.test(
+      value
+    ) ||
+    /^\d{4}-\d{1,2}-\d{1,2}(?:[Tt\s].*)?$/.test(value);
+  return needsQuote
+    ? `"${value
+        .replace(/\\/g, "\\\\")
+        .replace(/"/g, '\\"')
+        .replace(/\n/g, "\\n")
+        .replace(/\r/g, "\\r")
+        .replace(/\t/g, "\\t")}"`
+    : value;
 }
 
 function tagList(tags: string[]): string {

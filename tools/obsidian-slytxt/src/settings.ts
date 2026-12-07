@@ -82,7 +82,7 @@ export class SlytxtSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("GitHub のトークン")
       .setDesc(
-        "fine-grained PAT（対象リポジトリの Contents: Read and write と Pull requests: Read and write）。端末のローカル設定にだけ保存されます。"
+        "fine-grained PAT（対象リポジトリの Contents: Read and write、Pull requests: Read and write、Checks: Read-only）。端末のローカル設定にだけ保存されます。"
       )
       .addText((text) => {
         text.inputEl.type = "password";

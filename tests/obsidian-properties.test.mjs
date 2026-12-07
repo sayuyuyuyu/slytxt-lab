@@ -137,3 +137,14 @@ test("obsidian: 本文に画像が無ければパネルのカバーは「なし�
   assert.equal(vaultImage.cover, "");
   assert.equal(vaultImage.coverMode, "auto");
 });
+
+test("obsidian: 先頭が画像行のときタイトルに使った行を説明文へ重複させない", () => {
+  const values = panelValues({
+    defaultCategory: "comic",
+    frontmatter: { category: " tech " },
+    body: "![](https://media.slytxt.dev/a.jpg)\n\nタイトル行\n\n本文の書き出し。"
+  });
+  assert.equal(values.category, "tech");
+  assert.equal(values.title, "タイトル行");
+  assert.equal(values.description, "本文の書き出し。");
+});

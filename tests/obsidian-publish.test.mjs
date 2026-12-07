@@ -12,7 +12,8 @@ import {
   deriveTitle,
   documentBody,
   extractExtras,
-  serializeFrontmatter
+  serializeFrontmatter,
+  splitFrontmatter
 } from "../tools/obsidian-slytxt/src/lib/frontmatter.ts";
 import {
   bodyImageSources,
@@ -231,6 +232,56 @@ test("obsidian: 既存の公開日があれば引き継ぐ", () => {
   assert.equal(payload.frontmatter.title, "メモ");
 });
 
+test("obsidian: 日本語タイトルのノートを別日に再公開しても slug が変わらない", () => {
+  const payload = preparePublish(
+    {
+      name: "今日のメモ",
+      category: "misc",
+      published: "2026-12-01",
+      body: "更新した本文"
+    },
+    "2026-12-08"
+  );
+  assert.equal(payload.slug, "post-20261201");
+  assert.equal(payload.path, "src/content/misc/post-20261201.md");
+  assert.equal(payload.frontmatter.published, "2026-12-01");
+  assert.equal(payload.frontmatter.updated, "2026-12-08");
+
+  const emptyPublished = preparePublish(
+    {
+      name: "今日のメモ",
+      category: "misc",
+      published: "   ",
+      body: "本文"
+    },
+    "2026-12-08"
+  );
+  assert.equal(emptyPublished.frontmatter.published, "2026-12-08");
+  assert.equal(emptyPublished.frontmatter.updated, undefined);
+});
+
+test("obsidian: YAML 予約語・末尾コロン・日付・フロー文字を安全に引用し CRLF や空 frontmatter を扱う", () => {
+  const yaml = serializeFrontmatter({
+    title: "作業メモ:",
+    description: "2026-11-24",
+    published: "2026-12-08",
+    tags: ["C++[20]", "a,b", "foo:", "+1", "0xff", "2026-11-24"]
+  });
+  assert.ok(yaml.includes('title: "作業メモ:"'));
+  assert.ok(yaml.includes('description: "2026-11-24"'));
+  assert.ok(yaml.includes('tags: ["C++[20]", "a,b", "foo:", "+1", "0xff", "2026-11-24"]'));
+
+  const crlf = splitFrontmatter("---\r\ntitle: A\r\nadult: true\r\n---\r\n\r\n本文\r\n");
+  assert.equal(crlf.frontmatter, "title: A\nadult: true");
+  assert.equal(crlf.body, "\n本文\n");
+
+  const empty = splitFrontmatter("---\n---\n本文\n");
+  assert.equal(empty.frontmatter, "");
+  assert.equal(empty.body, "本文\n");
+
+  assert.deepEqual(extractExtras("aliases:\n- one\n- two\ntitle: x\n"), ["aliases:", "- one", "- two"]);
+});
+
 
 
 test("obsidian: 日本語の本文も base64 で往復する", () => {
@@ -267,7 +318,7 @@ const publishInput = {
   content: "---\ntitle: Hello World\n---\n\n本文\n"
 };
 
-test("obsidian: 公開はブランチ作成→ファイル書き込み→PR の順に進む", async () => {
+test("obsidian: 公開はブランチ作成→既存確認→ファイル書き込み→PR の順に進む", async () => {
   const gh = fakeGitHub({
     "GET /git/ref/heads/main": { json: { object: { sha: "base-sha" } } },
     "POST /git/refs": { status: 201, json: { ref: "refs/heads/write/hello-world" } },
@@ -281,22 +332,42 @@ test("obsidian: 公開はブランチ作成→ファイル書き込み→PR の�
     [
       "GET /git/ref/heads/main",
       "POST /git/refs",
+      "GET /contents/src/content/comic/hello-world.md",
       "PUT /contents/src/content/comic/hello-world.md",
       "POST /pulls"
     ]
   );
   assert.equal(gh.calls[1].body.ref, "refs/heads/write/hello-world");
   assert.equal(gh.calls[1].body.sha, "base-sha");
-  assert.equal(gh.calls[2].body.branch, "write/hello-world");
-  assert.equal(Buffer.from(gh.calls[2].body.content, "base64").toString("utf8"), publishInput.content);
-  assert.equal(gh.calls[3].body.head, "write/hello-world");
-  assert.equal(gh.calls[3].body.base, "main");
+  assert.equal(gh.calls[3].body.branch, "write/hello-world");
+  assert.equal(gh.calls[3].body.sha, undefined);
+  assert.equal(Buffer.from(gh.calls[3].body.content, "base64").toString("utf8"), publishInput.content);
+  assert.equal(gh.calls[4].body.head, "write/hello-world");
+  assert.equal(gh.calls[4].body.base, "main");
   assert.equal(gh.calls[0].headers.authorization, "Bearer tok");
 
   assert.equal(result.prNumber, 9);
   assert.equal(result.prUrl, "https://github.com/x/y/pull/9");
   assert.equal(result.path, "src/content/comic/hello-world.md");
   assert.equal(result.url, "https://slytxt.dev/articles/comic/hello-world/");
+});
+
+test("obsidian: 既存記事の再公開では既存ファイルの sha を付けて更新する", async () => {
+  const gh = fakeGitHub({
+    "GET /git/ref/heads/main": { json: { object: { sha: "base-sha" } } },
+    "POST /git/refs": { status: 201, json: {} },
+    "GET /contents/src/content/comic/hello-world.md?ref=write%2Fhello-world": {
+      status: 200,
+      json: { sha: "existing-blob-sha" }
+    },
+    "PUT /contents/src/content/comic/hello-world.md": { status: 200, json: {} },
+    "POST /pulls": { status: 201, json: { html_url: "https://github.com/x/y/pull/10", number: 10 } }
+  });
+
+  const result = await publishNote(gh.request, settings, publishInput);
+  assert.equal(result.prNumber, 10);
+  const putCall = gh.calls.find((call) => call.method === "PUT");
+  assert.equal(putCall.body.sha, "existing-blob-sha");
 });
 
 test("obsidian: misc も write/ ブランチになる", async () => {
@@ -345,7 +416,8 @@ test("obsidian: ファイル書き込みや PR 作成の失敗は GitHub のメ�
     "PUT /contents/src/content/comic/hello-world.md": {
       status: 403,
       json: { message: "Resource not accessible by personal access token" }
-    }
+    },
+    "DELETE /git/refs/heads/write/hello-world": { status: 204, json: null }
   });
   await assert.rejects(
     () => publishNote(putFail.request, settings, publishInput),
@@ -353,17 +425,20 @@ test("obsidian: ファイル書き込みや PR 作成の失敗は GitHub のメ�
       error instanceof PublishError &&
       /ファイルを書けませんでした: Resource not accessible by personal access token/.test(error.message)
   );
+  assert.ok(putFail.calls.some((call) => call.method === "DELETE" && call.url.endsWith("/git/refs/heads/write/hello-world")));
 
   const prFail = fakeGitHub({
     "GET /git/ref/heads/main": { json: { object: { sha: "base-sha" } } },
     "POST /git/refs": { status: 201, json: {} },
     "PUT /contents/src/content/comic/hello-world.md": { status: 201, json: {} },
-    "POST /pulls": { status: 422, json: { message: "Validation Failed" } }
+    "POST /pulls": { status: 422, json: { message: "Validation Failed" } },
+    "DELETE /git/refs/heads/write/hello-world": { status: 204, json: null }
   });
   await assert.rejects(
     () => publishNote(prFail.request, settings, publishInput),
     (error) => error instanceof PublishError && /PR を作れませんでした: Validation Failed/.test(error.message)
   );
+  assert.ok(prFail.calls.some((call) => call.method === "DELETE" && call.url.endsWith("/git/refs/heads/write/hello-world")));
 });
 
 
@@ -543,6 +618,9 @@ test("obsidian: bodyImageSources は本文の画像を出現順に重複なく�
     ["Pasted image 2026.png", "https://media.slytxt.dev/a.jpg"]
   );
   assert.deepEqual(bodyImageSources("![図](photo.jpg)"), ["photo.jpg"]);
+  assert.deepEqual(bodyImageSources('![図](https://example.com/a.jpg "キャプション")'), [
+    "https://example.com/a.jpg"
+  ]);
   assert.deepEqual(bodyImageSources("画像なし"), []);
 });
 
@@ -628,4 +706,27 @@ test("obsidian: ci 以外のチェックが赤でも失敗とみなさない", a
 test("obsidian: 状態を読めないときは保留に倒す", async () => {
   const gh = fakeGitHub({});
   assert.deepEqual(await readPublishOutcome(gh.request, settings, 9), { state: "pending" });
+});
+
+test("obsidian: 再実行された最新の ci が成功なら失敗扱いにせず、403 は権限不足を返す", async () => {
+  const rerunPassed = fakeGitHub({
+    "GET /pulls/9": { json: { merged: false, state: "open", head: { sha: "abc" } } },
+    "GET /commits/abc/check-runs": {
+      json: {
+        check_runs: [
+          { id: 1, name: "ci", conclusion: "failure" },
+          { id: 2, name: "ci", conclusion: "success" }
+        ]
+      }
+    }
+  });
+  assert.deepEqual(await readPublishOutcome(rerunPassed.request, settings, 9), { state: "pending" });
+
+  const forbidden = fakeGitHub({
+    "GET /pulls/9": { json: { merged: false, state: "open", head: { sha: "abc" } } },
+    "GET /commits/abc/check-runs": { status: 403, json: { message: "Resource not accessible" } }
+  });
+  const outcome = await readPublishOutcome(forbidden.request, settings, 9);
+  assert.equal(outcome.state, "failed");
+  assert.match(outcome.reason, /Checks: Read-only/);
 });

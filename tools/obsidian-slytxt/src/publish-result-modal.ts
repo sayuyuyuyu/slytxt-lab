@@ -36,14 +36,13 @@ export class PublishResultModal extends Modal {
     close.addEventListener("click", () => this.close());
 
     const meta = contentEl.createEl("p", { cls: "slytxt-result__meta" });
-    if (result.autoMerge) {
-      const pr = meta.createEl("a", { text: `PR #${result.prNumber}`, href: result.prUrl });
-      pr.addEventListener("click", (event) => {
-        event.preventDefault();
-        window.open(result.prUrl, "_blank");
-      });
-    } else {
-      meta.setText(`PR #${result.prNumber} は GitHub でマージしてください。`);
+    const pr = meta.createEl("a", { text: `PR #${result.prNumber}`, href: result.prUrl });
+    pr.addEventListener("click", (event) => {
+      event.preventDefault();
+      window.open(result.prUrl, "_blank");
+    });
+    if (!result.autoMerge) {
+      meta.appendText(" は GitHub でマージしてください。");
     }
   }
 

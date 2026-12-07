@@ -63,8 +63,9 @@ export function resolveUpdated(
   published: string,
   today: string
 ): string | undefined {
-  const given = (meta.updated ?? "").trim();
-  const republished = Boolean(meta.published) && today > published;
+  const given = String(meta.updated ?? "").trim();
+  const hasPublished = Boolean(String(meta.published ?? "").trim());
+  const republished = hasPublished && today > published;
   const values = [given, republished ? today : ""].filter(Boolean).sort();
   return values.length ? values[values.length - 1] : undefined;
 }
@@ -85,7 +86,7 @@ export function splitHeadingTitle(body: string): { heading: string; body: string
 }
 
 export function bodyImageSources(body: string): string[] {
-  const pattern = /!\[[^\]]*\]\(\s*(\S+?)\s*\)|!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g;
+  const pattern = /!\[[^\]]*\]\(\s*([^\s)]+)(?:\s+[^)]*)?\s*\)|!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g;
   const sources: string[] = [];
   for (const match of body.matchAll(pattern)) {
     const source = (match[1] ?? match[2] ?? "").trim();
@@ -113,9 +114,9 @@ export function preparePublish(meta: NoteMeta, today: string): PublishPayload {
     }
   }
   const title = deriveTitle(givenTitle, body);
-  const slug = normalizeSlug(meta.name, today);
+  const published = String(meta.published ?? "").trim() || today;
+  const slug = normalizeSlug(meta.name, published);
   const description = (meta.description ?? "").trim() || deriveDescription(body);
-  const published = meta.published ?? today;
   const updated = resolveUpdated(meta, published, today);
   const frontmatter: FrontmatterInput = {
     title,
