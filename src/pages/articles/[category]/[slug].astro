@@ -1,0 +1,33 @@
+---
+import {
+  ARTICLE_COLLECTIONS,
+  getAdjacentArticles,
+  getArticles,
+  getEntrySlug
+} from "@/lib/content";
+import ArticleLayout from "@/layouts/ArticleLayout.astro";
+import { render } from "astro:content";
+
+export async function getStaticPaths() {
+  const groups = await Promise.all(
+    ARTICLE_COLLECTIONS.map(async (category) => {
+      const entries = await getArticles(category);
+      return entries.map((entry) => {
+        const { previous, next } = getAdjacentArticles(entries, entry.id);
+        return {
+          params: { category, slug: getEntrySlug(entry) },
+          props: { entry, previous, next }
+        };
+      });
+    })
+  );
+  return groups.flat();
+}
+
+const { entry, previous, next } = Astro.props;
+const { Content, headings } = await render(entry);
+---
+
+<ArticleLayout entry={entry} headings={headings} previous={previous} next={next}>
+  <Content />
+</ArticleLayout>

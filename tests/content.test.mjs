@@ -5,7 +5,10 @@ import {
   getEntryDescription,
   getEntryDisplayTitle,
   getEntryPreview,
+  hasXEmbed,
+  sortArticles,
   sortEntries,
+  sortProjects,
   toPlainText,
 } from "../src/lib/entries.ts";
 
@@ -160,4 +163,32 @@ test("entries: 記事と Projects を混ぜて日付の新しい順に並べる"
     sortEntries([article, project, fresh]).map((item) => item.id),
     ["new.md", "project.md", "old.md"]
   );
+});
+
+test("entries: 同日の記事や Projects は id 昇順で決定的に並ぶ", () => {
+  const sameDay = new Date("2026-11-10T00:00:00Z");
+  const articles = [
+    entry({ id: "b.md", collection: "tech", data: { published: sameDay, tags: [] } }),
+    entry({ id: "a.md", collection: "tech", data: { published: sameDay, tags: [] } })
+  ];
+  assert.deepEqual(
+    sortArticles(articles).map((item) => item.id),
+    ["a.md", "b.md"]
+  );
+
+  const projects = [
+    entry({ id: "z.md", collection: "projects", data: { started: sameDay, tags: [] } }),
+    entry({ id: "m.md", collection: "projects", data: { started: sameDay, tags: [] } })
+  ];
+  assert.deepEqual(
+    sortProjects(projects).map((item) => item.id),
+    ["m.md", "z.md"]
+  );
+});
+
+test("entries: hasXEmbed はコードブロックや複数行段落を誤検知せず、大文字ホストも認識する", () => {
+  assert.equal(hasXEmbed("https://X.COM/slytxt/status/1234567890"), true);
+  assert.equal(hasXEmbed("前文\n\nhttps://x.com/slytxt/status/1234567890\n\n後文"), true);
+  assert.equal(hasXEmbed("```\nhttps://x.com/slytxt/status/1234567890\n```"), false);
+  assert.equal(hasXEmbed("前文の直後\nhttps://x.com/slytxt/status/1234567890"), false);
 });
