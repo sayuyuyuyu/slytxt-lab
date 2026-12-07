@@ -143,7 +143,7 @@ export function emFontSizePx(value, selector, pxBySelector, rootPx) {
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-function blockVars(block) {
+export function blockVars(block) {
   return new Map(
     [...block.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]),
   );

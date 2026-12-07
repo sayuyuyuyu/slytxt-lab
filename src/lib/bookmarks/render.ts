@@ -170,7 +170,7 @@ ${mediaHtml(item)}<div class="card__foot"><a class="card__open" href="${escapeHt
 function noticeHtml(snapshot: BookmarkSnapshot): string {
   if (!snapshot.error) return "";
   if (snapshot.errorKind === "auth") {
-    return `<p class="notice notice--auth"><a class="button" href="/api/bookmarks/authorize">再接続</a></p>`;
+    return `<p class="notice notice--auth"><a class="button" href="/api/bookmarks/connect">再接続</a></p>`;
   }
   return `<p class="notice"><button class="button" type="button" data-reload>再読み込み</button></p>`;
 }
@@ -254,6 +254,12 @@ const THEME_SCRIPT = `<script>
     document.documentElement.classList.toggle("light", event.newValue === "light");
     setIcon();
   });
+  var reload = document.querySelector("[data-reload]");
+  if (reload) {
+    reload.addEventListener("click", function () {
+      window.location.reload();
+    });
+  }
   setIcon();
 })();
 </script>`;
@@ -284,6 +290,8 @@ h1{margin:0;font-size:clamp(1.8rem,4vw,2.4rem);font-weight:500;line-height:1.4}
 .page-count{margin:14px 0 0;color:var(--text-muted);font-family:var(--font-mono);font-size:.78rem}
 .notice{margin:24px 0 0;border:1px solid var(--border);border-left:3px solid var(--accent);background:var(--surface);padding:12px 16px;font-size:.88rem}
 .notice--auth{border-left-color:var(--accent-warn)}
+.button{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid var(--border);border-radius:2px;background:transparent;color:var(--text);font-size:.85rem;text-decoration:none;cursor:pointer}
+.button:hover{background:var(--surface);border-color:var(--accent);color:var(--accent-strong)}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:28px 0 0}
 .tools__search{flex:1 1 220px;min-height:44px;background:var(--surface);border:1px solid var(--border);border-radius:2px;color:var(--text);padding:10px 12px;font-size:.9rem}
 .tools__author{min-height:44px;max-width:100%;background:var(--surface);border:1px solid var(--border);border-radius:2px;color:var(--text);padding:10px 12px;font-size:.9rem}
@@ -309,7 +317,6 @@ h1{margin:0;font-size:clamp(1.8rem,4vw,2.4rem);font-weight:500;line-height:1.4}
 .card__media--2 .card__media-item,.card__media--3 .card__media-item,.card__media--4 .card__media-item{aspect-ratio:16/10}
 .card__media--3 .card__media-item:first-child{grid-row:span 2;aspect-ratio:auto;height:100%}
 .card__media-link{display:block}
-.empty{margin:16px 0 0;border-top:1px solid var(--border);padding:28px 2px;color:var(--text-muted);font-size:.92rem}
 .no-match{margin:16px 0 0;border-top:1px solid var(--border);padding:28px 2px;color:var(--text-muted);font-size:.92rem}
 .more{margin:28px 0 0;text-align:center}
 .more__button{min-height:44px;padding:10px 28px;border:1px solid var(--border);border-radius:2px;background:transparent;color:var(--text);font-size:.88rem;cursor:pointer}
@@ -330,14 +337,10 @@ export function renderHtml(snapshot: BookmarkSnapshot | null, options: RenderOpt
   const title = `${options.siteName} のXブックマーク`;
   const year = toJstParts(new Date().toISOString()).year;
 
-  let body: string;
+  let body = "";
   let tools = "";
   let script = "";
-  if (!snapshot) {
-    body = ``;
-  } else if (items.length === 0) {
-    body = ``;
-  } else {
+  if (snapshot && items.length > 0) {
     const initial = Math.min(options.initialCount ?? items.length, items.length);
     const cards = items.map((item, index) => cardHtml(item, index >= initial)).join("\n");
     const authors = [
@@ -661,16 +664,8 @@ export function renderEmbed(snapshot: BookmarkSnapshot | null, options: RenderOp
   head.appendChild(meta);
   mount.appendChild(head);
 
-  if (DATA.error) {
-    var noticeText =
-      DATA.errorKind === "auth"
-        ? ""
-        : "";
-    mount.appendChild(el("p", "notice", noticeText));
-  }
-
   if (!DATA.items.length) {
-    mount.appendChild(el("p", "empty", DATA.connected ? "" : ""));
+    mount.appendChild(el("p", "empty", ""));
   } else {
     var list = el("ol", "cards");
     DATA.items.forEach(function (item) {

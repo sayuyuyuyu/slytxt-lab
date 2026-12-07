@@ -73,6 +73,7 @@ test("likes: POST で 1 件になり、visitor の cookie を配る", async () =
   assert.deepEqual(await response.json(), { count: 1, liked: true });
   const header = response.headers.get("set-cookie") ?? "";
   assert.ok(header.startsWith(`${VISITOR_COOKIE}=`));
+  assert.match(header, /Path=\/api\/likes/);
   assert.match(header, /HttpOnly/);
   assert.match(header, /SameSite=Lax/);
 });
@@ -160,4 +161,60 @@ test("likes: GET と POST 以外は 405", async () => {
 
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("allow"), "GET, POST");
+});
+
+test("likes: スキーム違いの Origin は 403、Host 欠落でも同一 Origin なら 200", async () => {
+  const downgrade = await handleLikes({
+    request: write(SLUG, { origin: "http://slytxt.dev" }),
+    env: { FEED: fakeDb() }
+  });
+  assert.equal(downgrade.status, 403);
+
+  const noHost = await handleLikes({
+    request: new Request("https://slytxt.dev/api/likes", {
+      method: "POST",
+      headers: { origin: "https://slytxt.dev", "content-type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ slug: SLUG })
+    }),
+    env: { FEED: fakeDb() }
+  });
+  assert.equal(noHost.status, 200);
+});
+
+test("likes: 偽装 Content-Type は 415、不正 JSON や配列は 400、過大ボディは 413、POST の D1 失敗は 503", async () => {
+  const spoofed = await handleLikes({
+    request: write(SLUG, { contentType: "text/plain; x=application/json" }),
+    env: { FEED: fakeDb() }
+  });
+  assert.equal(spoofed.status, 415);
+
+  for (const raw of ["null", "[]", "{bad"]) {
+    const bad = await handleLikes({
+      request: new Request("https://slytxt.dev/api/likes", {
+        method: "POST",
+        headers: { origin: "https://slytxt.dev", "content-type": "application/json" },
+        body: raw
+      }),
+      env: { FEED: fakeDb() }
+    });
+    assert.equal(bad.status, 400, raw);
+  }
+
+  const huge = await handleLikes({
+    request: new Request("https://slytxt.dev/api/likes", {
+      method: "POST",
+      headers: { origin: "https://slytxt.dev", "content-type": "application/json" },
+      body: JSON.stringify({ slug: SLUG, pad: "x".repeat(2048) })
+    }),
+    env: { FEED: fakeDb() }
+  });
+  assert.equal(huge.status, 413);
+
+  const broken = {
+    prepare() {
+      throw new Error("D1 unavailable");
+    }
+  };
+  const failed = await handleLikes({ request: write(), env: { FEED: broken } });
+  assert.equal(failed.status, 503);
 });

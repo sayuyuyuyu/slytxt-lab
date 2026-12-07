@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { blockVars, resolveColor } from "./helpers/theme.mjs";
 import {
   classifyError,
   readFeed,
@@ -529,14 +530,17 @@ test("list page notice wording depends on the error kind", () => {
     { ...base, error: "X API が 401 を返しました。", errorKind: "auth" },
     RENDER_OPTIONS,
   );
-  assert.ok(authHtml.includes("再接続") && authHtml.includes("/api/bookmarks/authorize"));
+  assert.ok(authHtml.includes("再接続") && authHtml.includes("/api/bookmarks/connect"));
+  assert.ok(!authHtml.includes("/api/bookmarks/authorize"));
+  assert.ok(authHtml.includes(".button{"));
 
   const tempHtml = renderHtml(
     { ...base, error: "X API が 500 を返しました。", errorKind: "temporary" },
     RENDER_OPTIONS,
   );
   assert.ok(tempHtml.includes("data-reload"));
-  assert.ok(!tempHtml.includes("/api/bookmarks/authorize"));
+  assert.ok(tempHtml.includes("window.location.reload()"));
+  assert.ok(!tempHtml.includes("/api/bookmarks/connect"));
 });
 
 test("embed output is capped by embedCount", () => {
@@ -886,37 +890,6 @@ test("embed carries media data and renders it in the card", () => {
 });
 
 
-
-const HEX = /^#[0-9a-f]{6}$/i;
-
-function blockVars(block) {
-  return new Map(
-    [...block.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]),
-  );
-}
-
-
-function resolveColor(value, vars) {
-  const text = String(value ?? "").trim();
-  if (HEX.test(text)) return text.toLowerCase();
-  const varMatch = text.match(/^var\(--([\w-]+)\)$/);
-  if (varMatch) return resolveColor(vars.get(varMatch[1]), vars);
-  const mixMatch = text.match(/^color-mix\(in srgb,\s*(.+?)\s+(\d+)%,\s*(.+)\)$/);
-  if (mixMatch) {
-    const first = resolveColor(mixMatch[1], vars).slice(1);
-    const second = resolveColor(mixMatch[3], vars).slice(1);
-    const ratio = Number(mixMatch[2]) / 100;
-    const channels = [0, 2, 4].map((i) => {
-      const a = Number.parseInt(first.slice(i, i + 2), 16);
-      const b = Number.parseInt(second.slice(i, i + 2), 16);
-      return Math.round(a * ratio + b * (1 - ratio))
-        .toString(16)
-        .padStart(2, "0");
-    });
-    return `#${channels.join("")}`;
-  }
-  throw new Error(`解けない色: ${text}`);
-}
 
 test("埋め込みの既定色はサイトのパレット（文字・リンク・補助文字・枠）と一致する", async () => {
   const css = await readFile(new URL("../src/styles/global.css", import.meta.url), "utf8");
