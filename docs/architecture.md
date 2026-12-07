@@ -77,7 +77,7 @@ refresh token が失効すると、取得が失敗し続けます。症状は、
 - 描画は Shadow DOM の中で行うため、埋め込み先の CSS とは干渉しません。色は CSS 変数 `--xb-text` / `--xb-accent` / `--xb-muted` / `--xb-border` / `--xb-card` / `--xb-surface` で埋め込み先から合わせられます。
 - URL には秘密文字列が含まれるため、埋め込み先も非公開の範囲に限ります。公開ページには置きません。
 
-テストは `tests/bookmarks.test.mjs`（lib 層）と `tests/bookmarks-functions.test.mjs`（Functions の HTTP 層）です。
+テストは `tests/bookmarks.test.mjs`（lib 層）、`tests/bookmarks-routes.test.mjs`（`src/lib/bookmarks/` の経路ハンドラ）、`tests/worker-routes.test.mjs`（`worker/index.ts` の振り分け）です。
 
 ### メディア（R2 と Worker: slytxt-media）
 
