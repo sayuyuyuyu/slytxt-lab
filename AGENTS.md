@@ -23,11 +23,13 @@
 - `drafts/` は移行前の下書きの原本で、コミットしない。公開するのは `src/content/<category>/<slug>.md` だけ。
 - 公開は Pull Request 経由で行う。手で出す場合も `main` へ直接 push しない。
 - 文体の規範は `~/.agents/skills/slytxt-writing/SKILL.md`。サイトの文章を直すときもこれに合わせる。
-- `tools/obsidian-slytxt/` はサブプロジェクトとして `package.json` を持つ。依存はそちらで管理し、サイト本体には足さない。
+- `tools/obsidian-slytxt/` はサブプロジェクトとして `package.json` を持つ。依存はそちらで管理し、サイト本体には足さない。変更時は `pnpm --dir tools/obsidian-slytxt run typecheck` と `pnpm --dir tools/obsidian-slytxt run build` で検証する（`main.js` は `.gitignore` 対象でコミットせず、Vault へ手動反映する）。
 
 # 検証
 
-- 編集直後の確認は `pnpm run preflight`（`scripts/preflight.sh`）。型・テスト・UI 文字を回す。ビルドと生成物の検証は含めない（速さのため）。
+- コード（`scripts/check-comments.mjs` の対象ファイル）にはコメントを残さない。
+- 編集直後の確認は `pnpm run preflight`（`scripts/preflight.sh`）。型・テスト・コメント・E2E フラグ・UI 文字を回す。ビルドと生成物の検証は含めない（速さのため）。
+- Astro の `check` / `build` がテレメトリ設定ディレクトリの権限で失敗する環境では、`ASTRO_TELEMETRY_DISABLED=1` を付けて実行する。
 - UI またはコンテンツを変更したら、可能な範囲で `pnpm check` と `pnpm run verify` を実行する。pnpm が無い環境では `./scripts/verify.sh`（同じ検証を node_modules の実行ファイルで回す）。
 - Cloudflare Workers の Pull Request プレビュー（Workers Builds）が利用できる場合は、主要ページの表示も確認する。
 
@@ -35,6 +37,6 @@
 
 - キューは `muse-overnight` ラベルの Issue。1 Issue = 1 PR。
 - 検証は `pnpm verify`（pnpm が無ければ `./scripts/verify.sh`）。UI を変えたら `pnpm test:e2e` も実行する。CI でも `e2e` ジョブが同じものを回す。
-- `ci` が通ったら `./scripts/land.sh <PR番号>` で squash merge する（auto-merge の有効化、main の取り込み直し、ci 待ち、Issue close を含む）。`scripts/merge-pr.sh` は auto-merge を有効にするだけで、待たず Issue も閉じない。`Workers Builds: slytxt-feed` は常に赤だが必須ではない。手順の詳細は `~/.agents/skills/issue-loop/SKILL.md` に従う。
+- `ci` が通ったら `./scripts/land.sh <PR番号>` で squash merge する（auto-merge の有効化、main の取り込み直し、ci 待ち、Issue close を含む）。`scripts/merge-pr.sh` は auto-merge を有効にするだけで、待たず Issue も閉じない。PR では `Workers Builds: slytxt-feed` と `Workers Builds: slytxt-site` が赤になるが必須チェックではない（必須は `ci`）。手順の詳細は `~/.agents/skills/issue-loop/SKILL.md` に従う。
 - ループの手順と停止条件は `docs/agent-loop.md`。キュー取得は `scripts/queue.sh`、環境確認は `scripts/harness-check.sh`。
 - 記事本文を書くときは `~/.agents/skills/slytxt-writing/SKILL.md` に従う。
