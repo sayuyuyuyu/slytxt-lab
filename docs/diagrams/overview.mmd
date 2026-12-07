@@ -1,8 +1,7 @@
 flowchart LR
   reader["読者（ブラウザ）"]
   author["本人（Mac / iPhone）"]
-  pages["Cloudflare Pages<br/>slytxt.dev<br/>Astro 静的サイト"]
-  functions["Pages Functions<br/>フィード・X ブックマーク配信"]
+  site["Worker: slytxt-site<br/>slytxt.dev<br/>静的アセット<br/>/feed/・/・/api/*・/bm/*"]
   bmKv[("KV<br/>BOOKMARKS")]
   xapi["X API"]
   feedWorker["Worker: slytxt-feed<br/>feed.slytxt.dev<br/>短文の投稿"]
@@ -12,17 +11,16 @@ flowchart LR
   media["Worker: slytxt-media<br/>media.slytxt.dev"]
   github["GitHub: sayuyuyuyu/slytxt-lab<br/>ブランチ / PR / CI"]
 
-  reader -->|記事・ページの閲覧| pages
+  reader -->|閲覧・いいね・/bm/*| site
   reader -->|公開済み画像| media
-  reader -->|推測不能な URL の下の一覧・RSS・JSON| functions
-  functions --> bmKv
-  functions -->|OAuth・ブックマーク取得| xapi
+  site --> bmKv
+  site -->|OAuth・ブックマーク取得| xapi
+  site -->|/feed/・/ の読取といいね保存| feedD1
   author -->|ノートから PR を作る| obsidian
   obsidian -->|ブランチ・ファイル・PR を作成| github
   obsidian -->|カバー画像を pub/ に上げる| media
   author -->|短文を投稿| feedWorker
   feedWorker -->|投稿を保存| feedD1
   feedWorker -->|画像を pub/ に置く| r2
-  pages -->|/feed/ の一覧と最新3件を読む| feedD1
-  github -->|main へのマージでビルド・デプロイ| pages
+  github -->|main へのマージでビルド・デプロイ| site
   media -->|pub: の画像だけを保存・配信| r2
