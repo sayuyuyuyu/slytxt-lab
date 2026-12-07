@@ -65,7 +65,7 @@ CSS は `src/styles/global.css` に手書きします。Tailwind はリセット
 
 ### X のブックマーク（Worker）
 
-コードは `src/lib/bookmarks/`（取得・描画・経路処理）にあります。X API の OAuth2 認可（PKCE、スコープは `bookmark.read` と `offline.access`）で本人のブックマークを取得し、結果を KV バインディング `BOOKMARKS` にキャッシュします。
+コードは `src/lib/bookmarks/`（取得・描画・経路処理）にあります。X API の OAuth2 認可（PKCE、スコープは `tweet.read`、`users.read`、`bookmark.read`、`offline.access`）で本人のブックマークを取得し、結果を KV バインディング `BOOKMARKS` にキャッシュします。
 
 - 配信は秘密 URL 配下の 4 形式です。一覧（HTML）、`rss.xml`、`bookmarks.json`、`embed.js` を返します。秘密文字列が一致しない場合はすべて 404 を返し、全形式に `noindex` を付けます。サイト本体のナビゲーションからはリンクしません。
 - 取得は 1 日 1 回までで、JST 朝 9 時の境界を過ぎた最初のアクセスで取り直します（Cron ではなくアクセス駆動）。
@@ -85,7 +85,7 @@ KV（`BOOKMARKS`）に保存するキーは次の 5 種類です。
 
 #### 再認可の手順（トークン失効時）
 
-refresh token が失効すると取得が失敗し続けます。一覧の notice が「Xとの接続の有効期限が切れている可能性があります」のまま変わらない、または `bookmarks.json` の `errorKind` が `auth` のまま続く場合は再接続します。
+refresh token が失効すると取得が失敗し続けます。一覧に「再接続」リンクが出たまま変わらない、または `bookmarks.json` の `errorKind` が `auth` のまま続く場合は再接続します。
 
 1. ブラウザで `https://slytxt.dev/api/bookmarks/connect?key=<管理トークン>` を開きます。管理トークンは Worker の secret `BOOKMARKS_ADMIN_TOKEN` の値です（この文書には値を書きません）。`key` が一致しない場合は 404 になり、認可は始まりません。
 2. X の認可画面で許可すると `/api/bookmarks/callback` に戻り、新しいトークンが KV に保存されます。古いスナップショットは同時に消去されるため、次に一覧を開いた時点で取り直されます。
