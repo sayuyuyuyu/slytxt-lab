@@ -1,6 +1,6 @@
 import type { CollectionEntry } from "astro:content";
 
-export type TaggedEntry =
+type TaggedEntry =
   | CollectionEntry<"tech">
   | CollectionEntry<"misc">
   | CollectionEntry<"comic">

@@ -30,11 +30,25 @@ export const ARTICLE_COLLECTIONS: ArticleCollection[] = [
   "anime"
 ];
 
+const articleCache = new Map<ArticleCollection, Promise<ArticleEntry[]>>();
+let projectsCache: Promise<ProjectEntry[]> | null = null;
+
+function shouldCache(): boolean {
+  return Boolean(import.meta.env?.PROD);
+}
+
 export async function getArticles(
   collection: ArticleCollection
 ): Promise<ArticleEntry[]> {
-  const entries = await getCollection(collection, isPublished);
-  return sortArticles(entries as ArticleEntry[]);
+  if (shouldCache()) {
+    const cached = articleCache.get(collection);
+    if (cached) return cached;
+  }
+  const promise = getCollection(collection, isPublished).then((entries) =>
+    sortArticles(entries as ArticleEntry[])
+  );
+  if (shouldCache()) articleCache.set(collection, promise);
+  return promise;
 }
 
 export async function getAllArticles(): Promise<ArticleEntry[]> {
@@ -45,8 +59,12 @@ export async function getAllArticles(): Promise<ArticleEntry[]> {
 }
 
 export async function getProjects(): Promise<ProjectEntry[]> {
-  const entries = await getCollection("projects", isPublished);
-  return sortProjects(entries);
+  if (shouldCache() && projectsCache) return projectsCache;
+  const promise = getCollection("projects", isPublished).then((entries) =>
+    sortProjects(entries)
+  );
+  if (shouldCache()) projectsCache = promise;
+  return promise;
 }
 
 export async function getAllEntries(): Promise<SiteEntry[]> {

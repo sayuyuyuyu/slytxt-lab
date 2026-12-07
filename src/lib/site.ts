@@ -88,7 +88,7 @@ export const projectStatusLabels = {
   completed: "Done"
 } as const;
 
-export type NavItem = { href: string; label: string; children?: NavItem[] };
+type NavItem = { href: string; label: string; children?: NavItem[] };
 
 export const navGroups: { label: string; items: NavItem[] }[] = [
   {

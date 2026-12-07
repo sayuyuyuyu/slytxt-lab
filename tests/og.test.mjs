@@ -35,3 +35,7 @@ test("a single word longer than one line still wraps by width", () => {
   assert.equal(lines[0], "a".repeat(34));
   assert.equal(lines[2], "a".repeat(32) + "…");
 });
+
+test("wrapping skips a space immediately after a full-width boundary", () => {
+  assert.deepEqual(wrapText(`${"あ".repeat(17)} テスト`), ["あ".repeat(17), "テスト"]);
+});

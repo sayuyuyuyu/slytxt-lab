@@ -1,0 +1,17 @@
+---
+import { ARTICLE_COLLECTIONS, getArticles, type ArticleCollection } from "@/lib/content";
+import { paginateEntries } from "@/lib/pagination";
+import { articleSections } from "@/lib/site";
+import ArticleListing from "@/layouts/ArticleListing.astro";
+
+export function getStaticPaths() {
+  return ARTICLE_COLLECTIONS.map((category) => ({
+    params: { category }
+  }));
+}
+
+const category = Astro.params.category as ArticleCollection;
+const basePath = `/articles/${category}`;
+const page = paginateEntries(await getArticles(category), basePath);
+---
+<ArticleListing section={articleSections[category]} basePath={basePath} page={page} />

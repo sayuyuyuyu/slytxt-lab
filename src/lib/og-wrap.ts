@@ -59,7 +59,7 @@ export function wrapText(value: string, maxUnits = 17): string[] {
       start = breakAt + 1;
     } else {
       lines.push(characters.slice(start, end).join(""));
-      start = end;
+      start = characters[end] === " " || characters[end] === "　" ? end + 1 : end;
     }
   }
 

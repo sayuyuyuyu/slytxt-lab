@@ -27,15 +27,17 @@ function projectDate(entry: ProjectEntry): Date {
 }
 
 export function sortArticles<T extends ArticleEntry>(entries: T[]): T[] {
-  return [...entries].sort(
-    (a, b) => articleDate(b).getTime() - articleDate(a).getTime()
-  );
+  return [...entries].sort((a, b) => {
+    const diff = articleDate(b).getTime() - articleDate(a).getTime();
+    return diff !== 0 ? diff : a.id.localeCompare(b.id);
+  });
 }
 
 export function sortProjects<T extends ProjectEntry>(entries: T[]): T[] {
-  return [...entries].sort(
-    (a, b) => projectDate(b).getTime() - projectDate(a).getTime()
-  );
+  return [...entries].sort((a, b) => {
+    const diff = projectDate(b).getTime() - projectDate(a).getTime();
+    return diff !== 0 ? diff : a.id.localeCompare(b.id);
+  });
 }
 
 export function getEntryDate(entry: SiteEntry): Date {
@@ -118,13 +120,32 @@ export function toPlainText(source: string): string {
 
 export function hasXEmbed(body: string | undefined): boolean {
   if (!body) return false;
-  const post = /^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/[A-Za-z0-9_]+\/status\/\d+/;
-  return body.split("\n").some((line) => {
-    const text = line.trim();
-    const link = text.match(/^\[([^\]]+)\]\((\S+)\)$/);
-    if (link) return link[1] === link[2] && post.test(link[2]);
-    const autolink = text.match(/^<(\S+)>$/);
-    if (autolink) return post.test(autolink[1]);
-    return /^\S+$/.test(text) && post.test(text);
-  });
+  const post = /^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\/[A-Za-z0-9_]+\/status\/\d+/i;
+  const lines = body.replace(/\r\n?/g, "\n").split("\n");
+  let fence = "";
+  for (let index = 0; index < lines.length; index += 1) {
+    const trimmed = lines[index].trim();
+    const fenceMatch = trimmed.match(/^(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      if (!fence) fence = fenceMatch[1][0];
+      else if (fenceMatch[1][0] === fence) fence = "";
+      continue;
+    }
+    if (fence || !trimmed) continue;
+    const prevBlank = index === 0 || lines[index - 1].trim() === "";
+    const nextBlank = index === lines.length - 1 || lines[index + 1].trim() === "";
+    if (!prevBlank || !nextBlank) continue;
+    const link = trimmed.match(/^\[([^\]]+)\]\((\S+)\)$/);
+    if (link) {
+      if (link[1] === link[2] && post.test(link[2])) return true;
+      continue;
+    }
+    const autolink = trimmed.match(/^<(\S+)>$/);
+    if (autolink) {
+      if (post.test(autolink[1])) return true;
+      continue;
+    }
+    if (/^\S+$/.test(trimmed) && post.test(trimmed)) return true;
+  }
+  return false;
 }

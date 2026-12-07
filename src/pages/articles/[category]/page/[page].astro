@@ -1,0 +1,27 @@
+---
+import { ARTICLE_COLLECTIONS, getArticles, type ArticleCollection, type ArticleEntry } from "@/lib/content";
+import { pagedStaticPaths, type PageData } from "@/lib/pagination";
+import { articleSections } from "@/lib/site";
+import ArticleListing from "@/layouts/ArticleListing.astro";
+
+export async function getStaticPaths() {
+  const groups = await Promise.all(
+    ARTICLE_COLLECTIONS.map(async (category) => {
+      const entries = await getArticles(category);
+      const basePath = `/articles/${category}`;
+      return pagedStaticPaths(entries, basePath).map((item) => ({
+        params: { category, page: item.params.page },
+        props: { category, basePath, page: item.props.page }
+      }));
+    })
+  );
+  return groups.flat();
+}
+
+const { category, basePath, page } = Astro.props as {
+  category: ArticleCollection;
+  basePath: string;
+  page: PageData<ArticleEntry>;
+};
+---
+<ArticleListing section={articleSections[category]} basePath={basePath} page={page} />

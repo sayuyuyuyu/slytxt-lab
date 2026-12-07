@@ -2,12 +2,12 @@ import type { APIContext } from "astro";
 import { PAGE_SIZE, pageCount, paginateEntries } from "@/lib/pagination";
 import {
   ARTICLE_COLLECTIONS,
-  getAllArticles,
-  getAllEntries,
   getArticles,
   getEntryDate,
   getEntryPath,
-  getProjects
+  getProjects,
+  sortArticles,
+  sortEntries
 } from "@/lib/content";
 import type { SiteEntry } from "@/lib/content";
 import { escapeXml } from "@/lib/xml";
@@ -39,12 +39,12 @@ function pagedUrls(entries: SiteEntry[], basePath: string) {
 
 export async function GET(context: APIContext) {
   const site = context.site ?? new URL("https://slytxt.dev");
-  const [entries, articles, projects, ...perCategory] = await Promise.all([
-    getAllEntries(),
-    getAllArticles(),
+  const [projects, ...perCategory] = await Promise.all([
     getProjects(),
     ...ARTICLE_COLLECTIONS.map((collection) => getArticles(collection))
   ]);
+  const articles = sortArticles(perCategory.flat());
+  const entries = sortEntries([...articles, ...projects]);
   const categoryEntries = ARTICLE_COLLECTIONS.map((collection, index) => ({
     collection,
     entries: perCategory[index]
