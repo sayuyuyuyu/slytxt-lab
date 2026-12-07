@@ -128,17 +128,6 @@ function isCurrentSection(href: string) {
     </div>
   </div>
   <SearchDialog />
-  <noscript>
-    <style>
-      .site-menu[hidden] {
-        display: block !important;
-        position: static;
-      }
-      .menu-button {
-        display: none;
-      }
-    </style>
-  </noscript>
 </header>
 
 <script>
@@ -158,11 +147,20 @@ function isCurrentSection(href: string) {
       }
     };
 
+    const searchPanel = document.querySelector<HTMLElement>("[data-search-overlay]");
+    const isSearchOpen = () => Boolean(searchPanel && !searchPanel.hidden);
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let closeAnimation: Animation | null = null;
+
     const syncMenuForWidth = () => {
+      closeAnimation?.cancel();
+      closeAnimation = null;
+      button.setAttribute("aria-expanded", "false");
+      button.setAttribute("aria-label", "Open menu");
+      header.dataset.open = "false";
       if (narrow.matches) {
         button.hidden = false;
-        button.setAttribute("aria-expanded", "false");
-        header.dataset.open = "false";
         menu.hidden = true;
       } else {
         button.hidden = true;
@@ -230,10 +228,10 @@ function isCurrentSection(href: string) {
 
     const isOpen = () => button.getAttribute("aria-expanded") === "true";
 
-    const menuLinks = () => Array.from(menu.querySelectorAll<HTMLAnchorElement>("a"));
-
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let closeAnimation: Animation | null = null;
+    const menuLinks = (root: ParentNode = menu) =>
+      Array.from(root.querySelectorAll<HTMLAnchorElement>("a")).filter(
+        (link) => link.getClientRects().length > 0
+      );
 
     const setOpen = (open: boolean, options: { returnFocus?: boolean } = {}) => {
       const returnFocus = options.returnFocus ?? menu.contains(document.activeElement);
@@ -241,6 +239,9 @@ function isCurrentSection(href: string) {
       button.setAttribute("aria-label", open ? "Close menu" : "Open menu");
       header.dataset.open = String(open);
       if (open) {
+        if (isSearchOpen()) {
+          document.dispatchEvent(new CustomEvent("slytxt:close-search"));
+        }
         closeAnimation?.cancel();
         closeAnimation = null;
         menu.hidden = false;
@@ -267,6 +268,11 @@ function isCurrentSection(href: string) {
       }
     };
 
+    document.addEventListener("slytxt:search-open", () => {
+      header.dataset.hidden = "false";
+      if (isOpen()) setOpen(false, { returnFocus: false });
+    });
+
     button.addEventListener("click", () => setOpen(!isOpen()));
 
     document.addEventListener("keydown", (event) => {
@@ -282,10 +288,15 @@ function isCurrentSection(href: string) {
 
     menu.addEventListener("keydown", (event) => {
       if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-      const links = menuLinks();
+      const active = document.activeElement;
+      const pinnedItem = active instanceof Element ? active.closest("li[data-pinned='true']") : null;
+      if (!isOpen() && !pinnedItem) return;
+      const scope = isOpen() ? menu : pinnedItem;
+      if (!scope) return;
+      const links = menuLinks(scope);
       if (links.length === 0) return;
       event.preventDefault();
-      const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+      const index = links.indexOf(active as HTMLAnchorElement);
       if (event.key === "Home") links[0].focus();
       else if (event.key === "End") links[links.length - 1].focus();
       else if (event.key === "ArrowDown") links[index < 0 ? 0 : (index + 1) % links.length].focus();
@@ -309,7 +320,7 @@ function isCurrentSection(href: string) {
       header.dataset.scrolled = String(y > 8);
       const delta = y - lastY;
       if (Math.abs(delta) < 6) return;
-      const hide = delta > 0 && y > REVEAL_ABOVE && !isOpen();
+      const hide = delta > 0 && y > REVEAL_ABOVE && !isOpen() && !isSearchOpen();
       header.dataset.hidden = String(hide);
       lastY = y;
     };

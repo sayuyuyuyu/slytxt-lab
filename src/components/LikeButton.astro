@@ -12,13 +12,6 @@ const { slug } = Astro.props;
     <span class="like-button__count" data-like-count hidden></span>
   </button>
 </div>
-<noscript>
-  <style>
-    .article-like {
-      display: none;
-    }
-  </style>
-</noscript>
 
 <script is:inline>
   (() => {
@@ -28,6 +21,8 @@ const { slug } = Astro.props;
     const button = root.querySelector("[data-like-button]");
     const count = root.querySelector("[data-like-count]");
     if (!slug || !(button instanceof HTMLButtonElement) || !count) return;
+
+    let postStarted = false;
 
     const render = (data) => {
       if (!data || typeof data.count !== "number") return false;
@@ -43,11 +38,14 @@ const { slug } = Astro.props;
 
     fetch(`/api/likes?slug=${encodeURIComponent(slug)}`, { credentials: "same-origin" })
       .then((response) => (response.ok ? response.json() : null))
-      .then(render)
+      .then((data) => {
+        if (!postStarted) render(data);
+      })
       .catch(() => {});
 
     button.addEventListener("click", () => {
       if (button.disabled) return;
+      postStarted = true;
       button.disabled = true;
       fetch("/api/likes", {
         method: "POST",
@@ -57,7 +55,8 @@ const { slug } = Astro.props;
       })
         .then((response) => (response.ok ? response.json() : null))
         .then((data) => {
-          if (!render(data)) button.disabled = false;
+          const ok = render(data);
+          if (!ok || !data?.liked) button.disabled = false;
         })
         .catch(() => {
           button.disabled = false;

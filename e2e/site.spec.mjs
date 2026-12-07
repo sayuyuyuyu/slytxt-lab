@@ -422,3 +422,58 @@ test("site: 404 の検索ボタンからも検索を開ける", async ({ page })
   await expect(dialog).toBeHidden();
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
 });
+
+test("site: カテゴリ別一覧のタグはそのカテゴリの記事だけに出て、初期選択は「すべて」", async ({ page }) => {
+  await page.goto(`${SITE_URL}/articles/comic/`);
+  const chips = page.locator("[data-tag-filter] [data-tag-chip]");
+  await expect(chips.first()).toHaveAttribute("aria-current", "true");
+  const cardTags = new Set(
+    (await page.locator("[data-tag-entry]").evaluateAll((els) => els.flatMap((el) => (el.dataset.tags ?? "").split(" "))))
+      .filter(Boolean)
+  );
+  const chipSlugs = (await chips.evaluateAll((els) => els.map((el) => el.dataset.tagChip ?? ""))).filter(Boolean);
+  expect(chipSlugs.length).toBeGreaterThan(0);
+  for (const slug of chipSlugs) {
+    expect(cardTags.has(slug), `カテゴリ外のタグ ${slug} が混ざっている`).toBe(true);
+  }
+});
+
+test("site: 検索パネルを開いたままモバイルメニューと重ならず、幅を広げると開閉状態が戻る", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 900, "モバイル幅でだけ確認する");
+  await page.goto(`${SITE_URL}/`);
+  const header = page.locator("[data-site-header]");
+  const menuButton = page.locator("[data-menu-button]");
+  const menu = page.locator("[data-menu]");
+  const searchButton = page.locator("[data-search-open]").first();
+  const searchPanel = page.locator("[data-search-overlay]");
+
+  await menuButton.click();
+  await expect(menu).toBeVisible();
+  await searchButton.click();
+  await expect(searchPanel).toBeVisible();
+  await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+
+  await menuButton.click();
+  await expect(menu).toBeVisible();
+  await expect(searchPanel).toBeHidden();
+
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+  await expect(header).toHaveAttribute("data-open", "false");
+});
+
+test("site: テーマ切替で light クラス・localStorage・theme-color が同期する", async ({ page }) => {
+  await page.goto(`${SITE_URL}/`);
+  const toggle = page.locator("[data-theme-toggle]");
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(page.locator("html")).toHaveClass(/light/);
+  expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe("light");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f2f2f2");
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/light/);
+  await toggle.click();
+  await expect(page.locator("html")).not.toHaveClass(/light/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#1f2d40");
+});

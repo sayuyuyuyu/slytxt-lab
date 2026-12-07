@@ -16,7 +16,7 @@ const { tags, basePath, emptyMessage = "このページに、そのタグのも�
         <p class="tag-filter__note">タグでの絞り込みには JavaScript が必要です。押しても一覧は変わりません。</p>
       </noscript>
       <div class="tag-filter" role="group" aria-label="Filter by tag" data-tag-filter>
-        <a class="tag-filter__chip" href={`${basePath}/`} data-tag-chip="">
+        <a class="tag-filter__chip" href={`${basePath}/`} data-tag-chip="" aria-current="true">
           すべて
         </a>
         {tags.map((tag) => (
@@ -75,7 +75,13 @@ const { tags, basePath, emptyMessage = "このページに、そのタグのも�
           }
 
           const initial = new URL(location.href).searchParams.get("tag") ?? "";
-          if (initial) apply(initial);
+          if (initial) {
+            apply(initial);
+          } else {
+            for (const chip of chips) {
+              chip.setAttribute("aria-current", (chip.dataset.tagChip ?? "") === "" ? "true" : "false");
+            }
+          }
         };
         if (document.readyState === "loading") {
           document.addEventListener("DOMContentLoaded", start, { once: true });

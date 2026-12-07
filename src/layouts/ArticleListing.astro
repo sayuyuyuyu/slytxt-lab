@@ -4,7 +4,7 @@ import EmptyState from "@/components/EmptyState.astro";
 import PageHeader from "@/components/PageHeader.astro";
 import Pagination from "@/components/Pagination.astro";
 import TagFilter from "@/components/TagFilter.astro";
-import { getAllEntries, type ArticleEntry } from "@/lib/content";
+import { ARTICLE_COLLECTIONS, getAllArticles, getArticles, type ArticleCollection, type ArticleEntry } from "@/lib/content";
 import { type PageData } from "@/lib/pagination";
 import { type ArticleSection, site } from "@/lib/site";
 import { tagCounts } from "@/lib/tags";
@@ -18,7 +18,11 @@ type Props = {
 const { section, basePath, page } = Astro.props;
 const suffix = page.currentPage > 1 ? ` (page ${page.currentPage})` : "";
 
-const tags = tagCounts(await getAllEntries());
+const segment = basePath.startsWith("/articles/") ? basePath.slice("/articles/".length) : "";
+const scopedEntries = (ARTICLE_COLLECTIONS as readonly string[]).includes(segment)
+  ? await getArticles(segment as ArticleCollection)
+  : await getAllArticles();
+const tags = tagCounts(scopedEntries);
 ---
 <BaseLayout title={`${section.title}${suffix} - ${site.name}`} description={section.description}>
   <PageHeader title={`${section.title}${suffix}`} count={page.totalEntries} countLabel="entries" countLabelOne="entry" />

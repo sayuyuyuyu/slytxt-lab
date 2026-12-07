@@ -38,13 +38,18 @@
         if (loaded) return Promise.resolve();
         if (loading) return loading;
         loading = new Promise((resolve, reject) => {
-          const css = document.createElement("link");
-          css.rel = "stylesheet";
-          css.href = "/pagefind/pagefind-ui.css";
-          document.head.append(css);
+          if (!document.head.querySelector("link[data-pagefind-css]")) {
+            const css = document.createElement("link");
+            css.rel = "stylesheet";
+            css.href = "/pagefind/pagefind-ui.css";
+            css.setAttribute("data-pagefind-css", "");
+            document.head.append(css);
+          }
 
+          document.head.querySelector("script[data-pagefind-js]")?.remove();
           const script = document.createElement("script");
           script.src = "/pagefind/pagefind-ui.js";
+          script.setAttribute("data-pagefind-js", "");
           script.onload = () => {
             try {
               new PagefindUI({
@@ -54,7 +59,7 @@
                 translations: {
                   placeholder: "Search",
                   clear_search: "Clear",
-                  load_more: "",
+                  load_more: "もっと見る",
                   search_label: "Search",
                   filters_label: "",
                   zero_results: "",
@@ -75,10 +80,14 @@
               loaded = true;
               resolve();
             } catch (error) {
+              script.remove();
               reject(error);
             }
           };
-          script.onerror = reject;
+          script.onerror = (error) => {
+            script.remove();
+            reject(error);
+          };
           document.head.append(script);
         }).catch((error) => {
           loading = null;
@@ -98,6 +107,7 @@
         openedFrom = from ?? document.activeElement;
         panel.hidden = false;
         setExpanded(true);
+        document.dispatchEvent(new CustomEvent("slytxt:search-open"));
         await attempt();
       };
 
@@ -105,20 +115,24 @@
         showError(false);
         try {
           await load();
+          if (panel.hidden) return;
           focusInput();
         } catch {
+          if (panel.hidden) return;
           showError(true);
         }
       };
 
-      const close = () => {
+      const close = (returnFocus = true) => {
         if (panel.hidden) return;
         panel.hidden = true;
         setExpanded(false);
         const target = openedFrom;
         openedFrom = null;
-        if (target instanceof HTMLElement && document.contains(target)) target.focus();
+        if (returnFocus && target instanceof HTMLElement && document.contains(target)) target.focus();
       };
+
+      document.addEventListener("slytxt:close-search", () => close(false));
 
       for (const trigger of triggers()) {
         trigger.addEventListener("click", (event) => {
