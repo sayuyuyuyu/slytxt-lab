@@ -1,6 +1,6 @@
 # 短文フィード（D1）
 
-記事コレクション（`src/content/`、PR 経由）とは別の、短文を置くレーンです。投稿は Git ではなく Cloudflare D1 に保存し、公開一覧（`/feed/`）はサイトの Worker が D1 を読んで HTML を組み立てます。
+記事コレクション（`src/content/`、PR 経由）とは別の短文用レーンです。投稿は Git ではなく Cloudflare D1 に保存し、公開一覧（`/feed/`）はサイトの Worker が D1 を読んで HTML を組み立てます。
 
 | 役割 | 場所 |
 | --- | --- |
@@ -13,33 +13,31 @@
 
 ## 公開ページの組み立て
 
-`/feed/` は静的ではなく、Worker が返します。
+`/feed/` は静的ではなく、サイトの Worker が返します。ページ送りは `?before=<ISO 8601>` のカーソル方式で、JavaScript は不要です。
 
 1. Astro が `/feed/index.html` を書き出す。この HTML がヘッダー・フッター・CSS 込みの外枠になる。
-2. 関数が `env.ASSETS.fetch("/feed/index.html")` で雛形を読み、`<!--feed:start-->` と `<!--feed:end-->` の間を D1 から読んだ一覧で置き換える。
-3. 目印が消えると一覧が出なくなるので、`scripts/check-build.mjs` が2つの目印の存在を検証する。
-
-ページ送りは `?before=<ISO 8601>` のカーソル方式です（JS 不要）。
+2. サイトの Worker が `env.ASSETS.fetch("/feed/index.html")` で雛形を読み、`<!--feed:start-->` と `<!--feed:end-->` の間を D1 から読んだ一覧で置き換える。
+3. 目印が消えると一覧が出なくなるため、`scripts/check-build.mjs` が 2 つの目印の存在を検証する。
 
 ## 準備（初回だけ）
 
-D1 データベースを作り、テーブルを適用します。作成済みの `slytxt-feed` の ID は `570b8c9d-6ef3-4733-9de3-cf4b70f67c4f` で、`tools/feed-cloudflare/wrangler.toml` に設定済みです（作り直した場合だけ差し替える）。
+D1 データベースにテーブルを適用します。リポジトリのルートで次を実行してください。
 
 ```sh
-# リポジトリのルートで実行する
 ./scripts/feed.sh db
 ```
 
-`scripts/feed.sh` は D1 とワーカーの操作をまとめたラッパーです（`db` / `sql` / `tables` / `deploy` / `local-db`）。生のコマンドを使う場合は `npx wrangler@latest d1 execute slytxt-feed -c tools/feed-cloudflare/wrangler.toml --remote --file db/feed/0001_init.sql`。
-
-D1 のバインディングは `wrangler.jsonc` の `d1_databases`（変数名 `FEED`。コードが `env.FEED` を読む）です。テーブルが無い場合は、空の一覧に見せかけず 503 と理由を返します（設定の誤りに気づけるように）。
+- 作成済みの `slytxt-feed` の ID は `570b8c9d-6ef3-4733-9de3-cf4b70f67c4f` で、`tools/feed-cloudflare/wrangler.toml` に設定済みです。作り直した場合だけ差し替えます。
+- `scripts/feed.sh` は D1 と Worker の操作をまとめたラッパーです（`db` / `sql` / `tables` / `deploy` / `local-db`）。
+- ラッパーを使わず直接適用する場合は `npx wrangler@latest d1 execute slytxt-feed -c tools/feed-cloudflare/wrangler.toml --remote --file db/feed/0001_init.sql` を実行します。
+- D1 のバインディングは `wrangler.jsonc` の `d1_databases`（変数名 `FEED`、コードは `env.FEED` を読む）です。テーブルが無い場合は空の一覧に見せかけず 503 と理由を返します。
 
 ## ローカルで動かす
 
 `wrangler dev` は D1 もローカルで動かせます。
 
 ```sh
-# ローカルの D1 にテーブルを作る（--local。初回と変更時だけ）
+# ローカルの D1 にテーブルを作る（初回とスキーマ変更時だけ）
 npx wrangler d1 execute slytxt-feed --local --file db/feed/0001_init.sql
 npx wrangler d1 execute slytxt-feed --local --file db/likes/0001_init.sql
 
@@ -47,7 +45,7 @@ pnpm build
 npx wrangler dev
 ```
 
-投稿が無いと空状態が出ます。確認用の1件は次のように入れられます。
+投稿が無いと空状態が表示されます。確認用の 1 件は次のコマンドで入れられます。
 
 ```sh
 npx wrangler d1 execute slytxt-feed --local \
@@ -56,11 +54,13 @@ npx wrangler d1 execute slytxt-feed --local \
 
 ## データの形
 
-`feed_posts` の1行が1投稿です。
+`feed_posts` の 1 行が 1 投稿です。
 
-- `body` … プレーンテキスト。改行は表示に残し、URL は自動でリンクにする（Markdown は使わない）。
-- `images` … `[{"key","alt","width","height"}]`。実体は R2 `slytxt-writer-media` の `pub/` に置き、`https://media.slytxt.dev/<key>` で配信する。`alt` は任意で、空でも保存できる。入れる場合は200文字まで（超過は投稿時に弾く）。
-- `link` … 投稿本文の最初の URL について、投稿時に取得した OGP（`url` / `title` / `description` / `image` / `site`）。取得できなければ `null`。
-- `deleted_at` … 論理削除。公開側は `deleted_at IS NULL` だけを読む。
+| 列 | 内容 |
+| --- | --- |
+| `body` | プレーンテキスト。改行は表示に残し、URL は自動でリンクにする（Markdown は使わない） |
+| `images` | `[{"key","alt","width","height"}]`。実体は R2 `slytxt-writer-media` の `pub/` に置き、`https://media.slytxt.dev/<key>` で配信する。`alt` は任意で 200 文字まで（超過は投稿時に弾く） |
+| `link` | 本文の最初の URL について投稿時に取得した OGP（`url` / `title` / `description` / `image` / `site`）。取得できなければ `null` |
+| `deleted_at` | 論理削除の時刻。公開側は `deleted_at IS NULL` だけを読む |
 
-R2 のキーは media Worker が受け付ける形式（32桁の hex か UUID ＋ 拡張子）に合わせる。画像の alt は D1 側に持つので、media Worker に変更は要らない。
+R2 のキーは media Worker が受け付ける形式（32 桁の hex または UUID + 拡張子）に合わせます。画像の `alt` は D1 側に持つため、media Worker の変更は不要です。
