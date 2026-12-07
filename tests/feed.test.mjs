@@ -270,6 +270,18 @@ test("feed: リンクカードになった URL は本文に出さない", () => 
   assert.ok(!redirected.includes("https://short.example/x"));
   assert.ok(redirected.includes("メモ"));
   assert.ok(redirected.includes("終わり"));
+
+  const prefixCollision = renderFeedItems([
+    {
+      id: "5",
+      body: "https://example.com と https://example.com/post",
+      createdAt: "2026-11-16T10:00:00.000Z",
+      images: [],
+      link: { url: "https://example.com/", title: "Example", site: "example.com" }
+    }
+  ]);
+  assert.ok(prefixCollision.includes('href="https://example.com/post"'));
+  assert.ok(!prefixCollision.includes("と post"));
 });
 
 test("feed: 引用符や山括弧で囲んだ URL に実体参照を巻き込まない", () => {

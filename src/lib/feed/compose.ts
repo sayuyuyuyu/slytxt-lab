@@ -74,15 +74,22 @@ function isPrivateIpv6(host: string): boolean {
   if (host === "::1" || host === "::" || host === "0:0:0:0:0:0:0:1" || host === "0:0:0:0:0:0:0:0") {
     return true;
   }
-  if (/^f[cd][0-9a-f]{2}:/.test(host) || /^fe[89ab][0-9a-f]:/.test(host) || /^ff[0-9a-f]{2}:/.test(host)) {
+  if (
+    /^f[cd][0-9a-f]{2}:/.test(host) ||
+    /^fe[89ab][0-9a-f]:/.test(host) ||
+    /^ff[0-9a-f]{2}:/.test(host) ||
+    /^64:ff9b(?::1)?:/.test(host) ||
+    /^2001:db8:/.test(host) ||
+    /^2001:(?:0?:|0000:)/.test(host)
+  ) {
     return true;
   }
-  const mappedDotted = host.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
-  if (mappedDotted) return isPrivateIpv4(mappedDotted[1]);
-  const mappedHex = host.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-  if (mappedHex) {
-    const hi = Number.parseInt(mappedHex[1], 16);
-    const lo = Number.parseInt(mappedHex[2], 16);
+  const embeddedDotted = host.match(/^::(?:ffff:(?:0:)?)?(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+  if (embeddedDotted) return isPrivateIpv4(embeddedDotted[1]);
+  const embeddedHex = host.match(/^::(?:ffff:(?:0:)?)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (embeddedHex) {
+    const hi = Number.parseInt(embeddedHex[1], 16);
+    const lo = Number.parseInt(embeddedHex[2], 16);
     return isPrivateIpv4(`${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`);
   }
   return false;

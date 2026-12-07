@@ -184,6 +184,10 @@ test("obsidian: タイトルは本文の最初の行（見出し）をそのま�
     deriveTitle("", "![](https://media.slytxt.dev/abc.jpg)\n\n漫画の説明。"),
     "漫画の説明。"
   );
+  assert.equal(
+    deriveTitle("", '![](https://media.slytxt.dev/abc.jpg "キャプション")\n\nタイトル付き画像の後。'),
+    "タイトル付き画像の後。"
+  );
   assert.equal(deriveTitle("", "https://www.youtube.com/watch?v=abcdefghijk"), "無題");
   assert.equal([...deriveTitle("", "あ".repeat(100))].length, 40);
 });

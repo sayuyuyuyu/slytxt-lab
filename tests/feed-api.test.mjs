@@ -53,6 +53,9 @@ test("compose: ローカルや私有アドレスは取りに行かない", () =>
     "http://[fe80::1]/",
     "http://[fc00::1]/",
     "http://[::ffff:127.0.0.1]/",
+    "http://[::127.0.0.1]/",
+    "http://[::ffff:0:127.0.0.1]/",
+    "http://[64:ff9b::127.0.0.1]/",
     "http://printer.local/",
     "ftp://example.com/"
   ]) {

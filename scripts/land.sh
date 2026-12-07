@@ -71,16 +71,18 @@ fi
 
 echo "PR #$number はマージ済みです"
 
-issue="$(gh pr view "$number" --json body,headRefName --jq '((.body // "") | capture("(?i)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\\s+#(?<n>[0-9]+)") | .n) // ((.headRefName // "") | capture("(?:^|[-_/])issue[-_](?<n>[0-9]+)(?:[-_]|$)") | .n)')"
+issues="$(gh pr view "$number" --json body,headRefName --jq '([(.body // "") | scan("(?i)(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\\s+#([0-9]+)") | .[0]] + [((.headRefName // "") | capture("(?:^|[-_/])issue[-_](?<n>[0-9]+)(?:[-_]|$)") | .n)]) | unique | .[]' 2>/dev/null || true)"
 
-if [ -n "$issue" ]; then
-  issue_state="$(gh issue view "$issue" --json state --jq .state 2>/dev/null || true)"
-  if [ "$issue_state" = "OPEN" ]; then
-    gh issue close "$issue"
-    echo "Issue #$issue を閉じました"
-  else
-    echo "Issue #$issue はすでに閉じています"
-  fi
+if [ -n "$issues" ]; then
+  for issue in $issues; do
+    issue_state="$(gh issue view "$issue" --json state --jq .state 2>/dev/null || true)"
+    if [ "$issue_state" = "OPEN" ]; then
+      gh issue close "$issue"
+      echo "Issue #$issue を閉じました"
+    else
+      echo "Issue #$issue はすでに閉じています"
+    fi
+  done
 else
   echo "対応 Issue が見つかりませんでした"
 fi
