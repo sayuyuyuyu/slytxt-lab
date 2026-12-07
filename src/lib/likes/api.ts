@@ -5,6 +5,8 @@ export const VISITOR_COOKIE = "slytxt_visitor";
 
 const VISITOR_MAX_AGE = 60 * 60 * 24 * 365;
 
+const MAX_BODY_BYTES = 1024;
+
 const SLUG = /^(?:tech|misc|comic|game|anime)\/[a-z0-9][a-z0-9-]{0,119}$/;
 
 const VISITOR_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -50,17 +52,22 @@ function readVisitor(request: Request): string {
 }
 
 function visitorCookie(id: string): string {
-  return `${VISITOR_COOKIE}=${id}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${VISITOR_MAX_AGE}`;
+  return `${VISITOR_COOKIE}=${id}; Path=/api/likes; HttpOnly; Secure; SameSite=Lax; Max-Age=${VISITOR_MAX_AGE}`;
 }
 
 function sameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
   try {
-    return new URL(origin).host === (request.headers.get("host") ?? "");
+    return new URL(origin).origin === new URL(request.url).origin;
   } catch {
     return false;
   }
+}
+
+function isJsonContentType(request: Request): boolean {
+  const type = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  return type === "application/json";
 }
 
 function validSlug(value: string): boolean {
@@ -71,16 +78,31 @@ function slugFromQuery(request: Request): string {
   return new URL(request.url).searchParams.get("slug")?.trim() ?? "";
 }
 
-async function slugFromBody(request: Request): Promise<string | null> {
+type BodyResult = { ok: true; slug: string } | { ok: false; status: number; message: string };
+
+async function slugFromBody(request: Request): Promise<BodyResult> {
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+    return { ok: false, status: 413, message: "本文が大きすぎます。" };
+  }
+  const text = await request.text();
+  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) {
+    return { ok: false, status: 413, message: "本文が大きすぎます。" };
+  }
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(text);
   } catch {
-    return null;
+    return { ok: false, status: 400, message: "本文が JSON として読めません。" };
   }
-  if (!body || typeof body !== "object") return null;
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return { ok: false, status: 400, message: "本文が JSON として読めません。" };
+  }
   const slug = (body as { slug?: unknown }).slug;
-  return typeof slug === "string" ? slug.trim() : null;
+  if (typeof slug !== "string") {
+    return { ok: false, status: 400, message: "本文が JSON として読めません。" };
+  }
+  return { ok: true, slug: slug.trim() };
 }
 
 async function read(context: LikesContext): Promise<Response> {
@@ -97,11 +119,12 @@ async function read(context: LikesContext): Promise<Response> {
 
 async function write(context: LikesContext): Promise<Response> {
   if (!sameOrigin(context.request)) return error("別のサイトからは送れません。", 403);
-  if (!(context.request.headers.get("content-type") ?? "").includes("application/json")) {
+  if (!isJsonContentType(context.request)) {
     return error("JSON で送ってください。", 415);
   }
-  const slug = await slugFromBody(context.request);
-  if (slug === null) return error("本文が JSON として読めません。", 400);
+  const parsed = await slugFromBody(context.request);
+  if (!parsed.ok) return error(parsed.message, parsed.status);
+  const slug = parsed.slug;
   if (!validSlug(slug)) return error(SLUG_HINT, 400);
   if (!context.env.FEED) return error(DB_HINT, 500);
 

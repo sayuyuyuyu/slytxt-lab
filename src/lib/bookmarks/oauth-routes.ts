@@ -11,7 +11,10 @@ export async function handleConnect(context: WorkerContext<BookmarksEnv>): Promi
   const url = new URL(context.request.url);
   const key = url.searchParams.get("key") ?? context.request.headers.get("x-admin-token");
   if (!matchesSecret(key ?? undefined, context.env.BOOKMARKS_ADMIN_TOKEN)) {
-    return new Response("Not Found", { status: 404 });
+    return new Response("Not Found", {
+      status: 404,
+      headers: { "cache-control": "private, no-store" }
+    });
   }
   if (!context.env.X_CLIENT_ID) {
     return oauthResultPage("設定が足りません", "<p>X_CLIENT_ID が設定されていません。</p>", 500);
@@ -22,15 +25,19 @@ export async function handleConnect(context: WorkerContext<BookmarksEnv>): Promi
   await context.env.BOOKMARKS.put(`${STATE_KEY}${state}`, verifier, { expirationTtl: 600 });
 
   const redirectUri = new URL("/api/bookmarks/callback", url.origin).href;
-  return Response.redirect(
-    authorizeUrl({
-      clientId: context.env.X_CLIENT_ID,
-      redirectUri,
-      state,
-      challenge
-    }),
-    302
-  );
+  const location = authorizeUrl({
+    clientId: context.env.X_CLIENT_ID,
+    redirectUri,
+    state,
+    challenge
+  });
+  return new Response(null, {
+    status: 302,
+    headers: {
+      location,
+      "cache-control": "private, no-store"
+    }
+  });
 }
 
 export async function handleCallback(context: WorkerContext<BookmarksEnv>): Promise<Response> {
@@ -71,7 +78,9 @@ export async function handleCallback(context: WorkerContext<BookmarksEnv>): Prom
     return oauthResultPage("接続できませんでした", `<p>${escapeHtml(message)}</p>`, 400);
   }
 
-  const target = context.env.BOOKMARKS_SECRET ? `/bm/${context.env.BOOKMARKS_SECRET}/` : "/";
+  const target = context.env.BOOKMARKS_SECRET
+    ? `/bm/${encodeURIComponent(context.env.BOOKMARKS_SECRET)}/`
+    : "/";
   return oauthResultPage(
     "接続しました",
     `<p>ブックマークを取得できるようになりました。</p><p><a href="${escapeHtml(target)}">一覧を見る</a></p>`

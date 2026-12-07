@@ -20,13 +20,11 @@ function memoryStore() {
   };
 }
 
-function context({ url, params = {}, env }) {
+function context({ url, params = {}, env, headers }) {
   return {
-    request: new Request(url),
+    request: new Request(url, headers ? { headers } : undefined),
     params,
     env,
-    next: async () => new Response("next", { status: 200 }),
-    waitUntil: () => {},
   };
 }
 
@@ -104,6 +102,9 @@ test("feed serves all formats when X is not configured yet", async () => {
   assert.equal(embed.status, 200);
   assert.match(embed.headers.get("content-type"), /text\/javascript/);
   assert.match(embed.headers.get("x-robots-tag"), /noindex/);
+  assert.equal(json.headers.get("cache-control"), "private, max-age=300");
+  assert.equal(rss.headers.get("cache-control"), "private, max-age=300");
+  assert.equal(embed.headers.get("cache-control"), "private, max-age=300");
 });
 
 test("connect hides itself without the admin token", async () => {
@@ -238,4 +239,37 @@ test("callback answers 500 when the X client id is missing", async () => {
     context({ url: "https://slytxt.dev/api/bookmarks/callback?code=abc&state=x", env }),
   );
   assert.equal(response.status, 500);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+});
+
+test("connect accepts x-admin-token header and disables caching on redirect", async () => {
+  const store = memoryStore();
+  const env = {
+    BOOKMARKS: store,
+    BOOKMARKS_ADMIN_TOKEN: "admin-token",
+    X_CLIENT_ID: "client-id",
+  };
+  const response = await connectRequest(
+    context({
+      url: "https://slytxt.dev/api/bookmarks/connect",
+      headers: { "x-admin-token": "admin-token" },
+      env,
+    }),
+  );
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+});
+
+test("feed URL-encodes secrets with special characters in generated links", async () => {
+  const special = "a+b/c";
+  const response = await feedRequest(
+    context({
+      url: `https://slytxt.dev/bm/${encodeURIComponent(special)}/`,
+      params: { secret: special, path: [] },
+      env: feedEnv({ BOOKMARKS_SECRET: special }),
+    }),
+  );
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.ok(html.includes(`/bm/${encodeURIComponent(special)}/rss.xml`));
 });

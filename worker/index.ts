@@ -21,31 +21,89 @@ type ExecutionContext = {
   waitUntil(promise: Promise<unknown>): void;
 };
 
-export async function route(context: WorkerRequestContext): Promise<Response> {
+const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
+  ["strict-transport-security", "max-age=31536000; includeSubDomains"],
+  ["x-content-type-options", "nosniff"],
+  ["referrer-policy", "strict-origin-when-cross-origin"],
+  ["x-frame-options", "DENY"],
+  ["content-security-policy", "frame-ancestors 'none'"]
+];
+
+function isPrivateBookmarkPath(path: string): boolean {
+  return path.startsWith("/bm/") || path.startsWith("/api/bookmarks/");
+}
+
+function withSecurityHeaders(response: Response, path: string): Response {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of SECURITY_HEADERS) {
+    if (!headers.has(name)) headers.set(name, value);
+  }
+  if (isPrivateBookmarkPath(path)) {
+    headers.set("referrer-policy", "no-referrer");
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
+function methodNotAllowed(): Response {
+  return new Response("Method Not Allowed", {
+    status: 405,
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      allow: "GET, HEAD",
+      "cache-control": "no-store"
+    }
+  });
+}
+
+function isReadMethod(method: string): boolean {
+  return method === "GET" || method === "HEAD";
+}
+
+async function dispatch(context: WorkerRequestContext, path: string): Promise<Response> {
   const { request, env } = context;
-  const path = new URL(request.url).pathname;
 
   if (path === "/api/likes") return handleLikes({ request, env });
-  if (path === "/api/bookmarks/connect") return handleConnect(context);
-  if (path === "/api/bookmarks/callback") return handleCallback(context);
+
+  if (path === "/api/bookmarks/connect") {
+    return isReadMethod(request.method) ? handleConnect(context) : methodNotAllowed();
+  }
+  if (path === "/api/bookmarks/callback") {
+    return isReadMethod(request.method) ? handleCallback(context) : methodNotAllowed();
+  }
 
   const bookmark = bookmarkParams(path);
-  if (bookmark) return handleBookmarkFeed({ ...context, params: bookmark });
+  if (bookmark) {
+    return isReadMethod(request.method)
+      ? handleBookmarkFeed({ ...context, params: bookmark })
+      : methodNotAllowed();
+  }
 
-  if (path === "/feed" || path === "/feed/") return handleFeedPage(context);
-  if (path === "/") return handleHomeFeed(context);
+  if (path === "/feed" || path === "/feed/") {
+    return isReadMethod(request.method) ? handleFeedPage(context) : methodNotAllowed();
+  }
+  if (path === "/") {
+    return isReadMethod(request.method) ? handleHomeFeed(context) : methodNotAllowed();
+  }
 
   return env.ASSETS.fetch(request);
 }
 
+export async function route(context: WorkerRequestContext): Promise<Response> {
+  const path = new URL(context.request.url).pathname;
+  const response = await dispatch(context, path);
+  return withSecurityHeaders(response, path);
+}
+
 const worker = {
-  fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
+  fetch(request: Request, env: WorkerEnv, _ctx: ExecutionContext): Promise<Response> {
     return route({
       request,
       env,
-      params: {},
-      next: () => env.ASSETS.fetch(request),
-      waitUntil: (promise) => ctx.waitUntil(promise)
+      params: {}
     });
   }
 };

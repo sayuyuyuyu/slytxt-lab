@@ -21,7 +21,7 @@ function notFound(): Response {
 }
 
 function render(format: FeedFormat, snapshot: BookmarkSnapshot | null, origin: string, secret: string): Response {
-  const base = `${origin}/bm/${secret}`;
+  const base = `${origin}/bm/${encodeURIComponent(secret)}`;
   const options = {
     siteName: site.name,
     siteUrl: `${origin}/`,
@@ -37,7 +37,7 @@ function render(format: FeedFormat, snapshot: BookmarkSnapshot | null, origin: s
     return new Response(renderRss(snapshot, options), {
       headers: {
         "content-type": "application/rss+xml; charset=utf-8",
-        "cache-control": "public, max-age=300",
+        "cache-control": "private, max-age=300",
         "x-robots-tag": "noindex"
       }
     });
@@ -47,7 +47,7 @@ function render(format: FeedFormat, snapshot: BookmarkSnapshot | null, origin: s
     return new Response(renderJson(snapshot), {
       headers: {
         "content-type": "application/json; charset=utf-8",
-        "cache-control": "public, max-age=300",
+        "cache-control": "private, max-age=300",
         "x-robots-tag": "noindex"
       }
     });
@@ -57,7 +57,7 @@ function render(format: FeedFormat, snapshot: BookmarkSnapshot | null, origin: s
     return new Response(renderEmbed(snapshot, options), {
       headers: {
         "content-type": "text/javascript; charset=utf-8",
-        "cache-control": "public, max-age=300",
+        "cache-control": "private, max-age=300",
         "x-robots-tag": "noindex"
       }
     });

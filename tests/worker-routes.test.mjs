@@ -53,9 +53,7 @@ function context(request, workerEnv = env()) {
   return {
     request,
     env: workerEnv,
-    params: {},
-    next: () => workerEnv.ASSETS.fetch(request),
-    waitUntil: () => {}
+    params: {}
   };
 }
 
@@ -147,11 +145,73 @@ test("worker: ブックマークの接続は管理トークンが違えば 404",
   assert.equal(response.status, 404);
 });
 
-test("worker: default export は ctx.waitUntil を受けて同じ経路を通る", async () => {
+test("worker: default export は同じ経路を通る", async () => {
   const workerEnv = env();
   const request = new Request("https://slytxt.dev/about/");
 
   const response = await worker.fetch(request, workerEnv, { waitUntil: () => {} });
 
   assert.equal(await response.text(), "asset:/about/");
+});
+
+test("worker: 動的ルートにもセキュリティヘッダーを付与し、/bm/ と /api/bookmarks/ は no-referrer にする", async () => {
+  const feedEnv = env({
+    ASSETS: assetsStub({ "/feed/index.html": SHELL, "/index.html": SHELL }),
+    FEED: feedStub([]),
+    BOOKMARKS_SECRET: "local-secret",
+    BOOKMARKS_ADMIN_TOKEN: "admin",
+    X_CLIENT_ID: ""
+  });
+  const likesEnv = env({
+    FEED: feedStub([{ count: 1, mine: 0 }])
+  });
+
+  for (const [path, targetEnv] of [
+    ["/", feedEnv],
+    ["/feed/", feedEnv],
+    ["/api/likes?slug=tech/2026-11-04", likesEnv]
+  ]) {
+    const response = await route(context(new Request(`https://slytxt.dev${path}`), targetEnv));
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff", path);
+    assert.equal(response.headers.get("x-frame-options"), "DENY", path);
+    assert.equal(response.headers.get("content-security-policy"), "frame-ancestors 'none'", path);
+    assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin", path);
+    assert.match(response.headers.get("strict-transport-security") ?? "", /max-age=31536000/);
+  }
+
+  const privatePaths = [
+    "/bm/local-secret/",
+    "/bm/local-secret/rss.xml",
+    "/api/bookmarks/connect?key=wrong",
+    "/api/bookmarks/callback"
+  ];
+  for (const path of privatePaths) {
+    const response = await route(context(new Request(`https://slytxt.dev${path}`), feedEnv));
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff", path);
+    assert.equal(response.headers.get("x-frame-options"), "DENY", path);
+    assert.equal(response.headers.get("referrer-policy"), "no-referrer", path);
+  }
+});
+
+test("worker: 読み取り専用ルートは POST を 405 で拒否しバックエンドに触れない", async () => {
+  const workerEnv = env({
+    BOOKMARKS_SECRET: "local-secret",
+    BOOKMARKS_ADMIN_TOKEN: "admin",
+    X_CLIENT_ID: ""
+  });
+
+  for (const path of [
+    "/",
+    "/feed/",
+    "/bm/local-secret/",
+    "/api/bookmarks/connect",
+    "/api/bookmarks/callback"
+  ]) {
+    const response = await route(
+      context(new Request(`https://slytxt.dev${path}`, { method: "POST" }), workerEnv)
+    );
+    assert.equal(response.status, 405, path);
+    assert.equal(response.headers.get("allow"), "GET, HEAD", path);
+  }
+  assert.equal(workerEnv.FEED.queries.length, 0);
 });

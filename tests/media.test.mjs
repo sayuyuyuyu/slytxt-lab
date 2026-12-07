@@ -190,4 +190,45 @@ test("media: content-type falls back to extension when metadata is missing", asy
   const res = await worker.fetch(req(`/${UUID_KEY}`), env);
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("content-type"), "image/png");
+  assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+});
+
+test("media: HEAD も nosniff を返し、PUT は大文字 Content-Type・空ボディ・8MB 超過を正しく扱う", async () => {
+  const env = { ...envWith({ [`pub/${HASH_KEY}`]: stored("1234") }), UPLOAD_TOKEN: "secret-token" };
+  const head = await worker.fetch(req(`/${HASH_KEY}`, { method: "HEAD" }), env);
+  assert.equal(head.headers.get("x-content-type-options"), "nosniff");
+
+  const upper = await worker.fetch(
+    req(`/${UUID_KEY}`, {
+      method: "PUT",
+      headers: { "content-type": "Image/Png; charset=binary", authorization: "Bearer secret-token" },
+      body: new Uint8Array([1, 2])
+    }),
+    env
+  );
+  assert.equal(upper.status, 201);
+
+  const empty = await worker.fetch(
+    req(`/${UUID_KEY}`, {
+      method: "PUT",
+      headers: { "content-type": "image/png", authorization: "Bearer secret-token" },
+      body: new Uint8Array(0)
+    }),
+    env
+  );
+  assert.equal(empty.status, 400);
+
+  const oversized = await worker.fetch(
+    req(`/${UUID_KEY}`, {
+      method: "PUT",
+      headers: {
+        "content-type": "image/png",
+        "content-length": String(8 * 1024 * 1024 + 1),
+        authorization: "Bearer secret-token"
+      },
+      body: new Uint8Array([1])
+    }),
+    env
+  );
+  assert.equal(oversized.status, 413);
 });

@@ -25,6 +25,13 @@ p{margin:0 0 12px}
 :root.light a{color:#025959}
 @media print{body{background:#f2f2f2;color:#1f2d40}a{color:#025959}.skip-link{display:none!important}}</style></head>
 <body><a class="skip-link" href="#main-content">Skip to content</a><main id="main-content" tabindex="-1"><h1>${escapeHtml(title)}</h1>${body}</main></body></html>`,
-    { status, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } }
+    {
+      status,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "private, no-store",
+        "x-robots-tag": "noindex"
+      }
+    }
   );
 }

@@ -25,15 +25,24 @@ function jsonError(status, message) {
   });
 }
 
+function matchesToken(candidate, expected) {
+  if (!candidate || !expected || candidate.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i += 1) {
+    diff |= candidate.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 async function handleUpload(request, env, name) {
   const token = env.UPLOAD_TOKEN;
   if (!token) return jsonError(503, "アップロードは有効になっていません。");
-  if ((request.headers.get("authorization") ?? "") !== `Bearer ${token}`) {
+  if (!matchesToken(request.headers.get("authorization") ?? "", `Bearer ${token}`)) {
     return jsonError(401, "トークンが違います。");
   }
   const ext = name.split(".").pop();
   const expectedType = CONTENT_TYPES.get(ext);
-  const contentType = (request.headers.get("content-type") ?? "").split(";")[0].trim();
+  const contentType = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
   if (!expectedType || contentType !== expectedType) {
     return jsonError(415, "画像の形式がキーと一致しません。");
   }
@@ -85,6 +94,7 @@ export default {
         object.httpMetadata?.contentType ?? CONTENT_TYPES.get(ext) ?? "application/octet-stream",
 
       "cache-control": "public, max-age=31536000, s-maxage=300, immutable",
+      "x-content-type-options": "nosniff",
       etag: object.httpEtag
     };
     if (request.method === "HEAD") {
