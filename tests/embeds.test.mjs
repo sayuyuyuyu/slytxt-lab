@@ -4,6 +4,7 @@ import { decodeHtmlEntities } from "../src/lib/html.ts";
 import {
   classifyEmbedUrl,
   embedHtmlForUrl,
+  fetchOgp,
   linkCardHtml,
   spotifyEmbedHtml,
   xEmbedHtml,
@@ -134,5 +135,21 @@ test("embeds: OGP の実体参照は 10 進・16 進とも文字に戻す", () =
   ];
   for (const [input, expected] of cases) {
     assert.equal(decodeHtmlEntities(input), expected, input);
+  }
+});
+
+test("embeds: fetchOgp は javascript: や data: の og:image を採用しない", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(
+      '<html><head><meta property="og:title" content="Safe" /><meta property="og:image" content="javascript:alert(1)" /></head></html>',
+      { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+    );
+  try {
+    const ogp = await fetchOgp("https://example.com/safe-image-check");
+    assert.equal(ogp?.title, "Safe");
+    assert.equal(ogp?.image, "");
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });

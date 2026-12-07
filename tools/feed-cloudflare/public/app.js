@@ -35,56 +35,79 @@ function updateCount() {
   els.count.textContent = `${[...els.body.value].length} / 2000`;
 }
 
+function createAttachmentElement(item) {
+  const li = document.createElement("li");
+  li.className = "attachment";
+  li.dataset.attachmentId = String(item.id);
+  li.dataset.state = item.state;
+
+  const img = document.createElement("img");
+  img.src = item.previewUrl;
+  img.alt = "";
+  li.append(img);
+
+  const right = document.createElement("div");
+
+  const altInput = document.createElement("input");
+  altInput.type = "text";
+  altInput.value = item.alt;
+  altInput.maxLength = 200;
+  altInput.placeholder = "alt";
+  altInput.setAttribute("aria-label", "画像の説明（alt）");
+  altInput.addEventListener("input", () => {
+    item.alt = altInput.value;
+  });
+  right.append(altInput);
+
+  const stateEl = document.createElement("span");
+  stateEl.className = "attachment__state";
+  stateEl.hidden = true;
+  right.append(stateEl);
+  li.append(right);
+
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "icon-button attachment__remove";
+  remove.innerHTML = ICON_X;
+  remove.setAttribute("aria-label", "画像を外す");
+  remove.title = "画像を外す";
+  remove.addEventListener("click", () => {
+    URL.revokeObjectURL(item.previewUrl);
+    attachments = attachments.filter((entry) => entry !== item);
+    renderAttachments();
+  });
+  li.append(remove);
+
+  return li;
+}
+
 function renderAttachments() {
-  els.attachments.replaceChildren(
-    ...attachments.map((item) => {
-      const li = document.createElement("li");
-      li.className = "attachment";
-
-      li.dataset.state = item.state;
-
-      const img = document.createElement("img");
-      img.src = item.previewUrl;
-      img.alt = "";
-      li.append(img);
-
-      const right = document.createElement("div");
-
-      const altInput = document.createElement("input");
-      altInput.type = "text";
-      altInput.value = item.alt;
-      altInput.maxLength = 200;
-      altInput.placeholder = "alt";
-      altInput.setAttribute("aria-label", "画像の説明（alt）");
-      altInput.addEventListener("input", () => {
-        item.alt = altInput.value;
-      });
-      right.append(altInput);
-
-      if (item.state === "error") {
-        const state = document.createElement("span");
-        state.className = "attachment__state";
-        state.textContent = item.message ?? "アップロードに失敗しました";
-        right.append(state);
-      }
-      li.append(right);
-
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "icon-button attachment__remove";
-      remove.innerHTML = ICON_X;
-      remove.setAttribute("aria-label", "画像を外す");
-      remove.title = "画像を外す";
-      remove.addEventListener("click", () => {
-        URL.revokeObjectURL(item.previewUrl);
-        attachments = attachments.filter((entry) => entry !== item);
-        renderAttachments();
-      });
-      li.append(remove);
-
-      return li;
-    })
+  const existing = new Map(
+    [...els.attachments.children].map((node) => [node.dataset.attachmentId, node])
   );
+  const activeIds = new Set(attachments.map((item) => String(item.id)));
+  for (const [id, node] of existing) {
+    if (!activeIds.has(id)) node.remove();
+  }
+  for (const item of attachments) {
+    const id = String(item.id);
+    let li = existing.get(id);
+    if (!li) {
+      li = createAttachmentElement(item);
+      els.attachments.append(li);
+    }
+    li.dataset.state = item.state;
+    const stateEl = li.querySelector(".attachment__state");
+    if (stateEl) {
+      if (item.state === "error") {
+        stateEl.textContent = item.message ?? "アップロードに失敗しました";
+        stateEl.hidden = false;
+      } else {
+        stateEl.textContent = "";
+        stateEl.hidden = true;
+      }
+    }
+  }
   updateSubmit();
 }
 

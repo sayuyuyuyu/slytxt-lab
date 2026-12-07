@@ -112,6 +112,43 @@ function metaContent(html, keys) {
   return "";
 }
 
+async function readBoundedText(response, maxBytes) {
+  const reader = response.body?.getReader();
+  if (!reader) return (await response.text()).slice(0, maxBytes);
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = "";
+  try {
+    while (total < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done || !value) break;
+      const remaining = maxBytes - total;
+      const chunk = value.byteLength > remaining ? value.subarray(0, remaining) : value;
+      text += decoder.decode(chunk, { stream: true });
+      total += chunk.byteLength;
+      if (total >= maxBytes) {
+        await reader.cancel();
+        break;
+      }
+    }
+    text += decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+  return text;
+}
+
+function safeImageUrl(raw, base) {
+  if (!raw) return "";
+  try {
+    const parsed = new URL(raw, base);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+    return parsed.href;
+  } catch {
+    return "";
+  }
+}
+
 export async function fetchOgp(url) {
   if (ogpCache.has(url)) return ogpCache.get(url);
   const promise = (async () => {
@@ -127,7 +164,7 @@ export async function fetchOgp(url) {
       if (!response.ok) return null;
       const contentType = response.headers.get("content-type") ?? "";
       if (!contentType.includes("html")) return null;
-      const html = (await response.text()).slice(0, 200_000);
+      const html = await readBoundedText(response, 200_000);
       const title =
         metaContent(html, ["og:title", "twitter:title"]) ||
         decodeHtmlEntities(html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] ?? "");
@@ -137,14 +174,10 @@ export async function fetchOgp(url) {
         "twitter:description",
         "description"
       ]);
-      let image = metaContent(html, ["og:image", "twitter:image"]);
-      if (image) {
-        try {
-          image = new URL(image, response.url || url).href;
-        } catch {
-          image = "";
-        }
-      }
+      const image = safeImageUrl(
+        metaContent(html, ["og:image", "twitter:image"]),
+        response.url || url
+      );
       return { title, description, image };
     } catch {
       return null;

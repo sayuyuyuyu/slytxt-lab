@@ -18,7 +18,13 @@ export const MEDIA_KEY = /^[0-9a-f]{32}\.(?:jpg|png|gif|webp)$/;
 
 const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-export function feedPostId(now: number, random: () => number = Math.random): string {
+function cryptoRandom(): number {
+  const value = new Uint32Array(1);
+  crypto.getRandomValues(value);
+  return value[0] / 0x1_0000_0000;
+}
+
+export function feedPostId(now: number, random: () => number = cryptoRandom): string {
   let time = "";
   let rest = Math.max(0, Math.floor(now));
   for (let index = 0; index < 10; index += 1) {
@@ -34,7 +40,7 @@ export function feedPostId(now: number, random: () => number = Math.random): str
 
 export function feedMediaKey(
   contentType: string,
-  random: () => number = Math.random
+  random: () => number = cryptoRandom
 ): string | null {
   const ext = IMAGE_TYPES[contentType];
   if (!ext) return null;
@@ -50,6 +56,38 @@ export function firstUrl(body: string): string | null {
   return match ? match[0] : null;
 }
 
+function isPrivateIpv4(host: string): boolean {
+  const match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!match) return false;
+  const octets = match.slice(1).map(Number);
+  if (octets.some((n) => n > 255)) return true;
+  const [a, b] = octets;
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  return false;
+}
+
+function isPrivateIpv6(host: string): boolean {
+  if (host === "::1" || host === "::" || host === "0:0:0:0:0:0:0:1" || host === "0:0:0:0:0:0:0:0") {
+    return true;
+  }
+  if (/^f[cd][0-9a-f]{2}:/.test(host) || /^fe[89ab][0-9a-f]:/.test(host) || /^ff[0-9a-f]{2}:/.test(host)) {
+    return true;
+  }
+  const mappedDotted = host.match(/^::ffff:(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
+  if (mappedDotted) return isPrivateIpv4(mappedDotted[1]);
+  const mappedHex = host.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (mappedHex) {
+    const hi = Number.parseInt(mappedHex[1], 16);
+    const lo = Number.parseInt(mappedHex[2], 16);
+    return isPrivateIpv4(`${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`);
+  }
+  return false;
+}
+
 export function isPublicHttpUrl(raw: string): boolean {
   let url;
   try {
@@ -58,33 +96,34 @@ export function isPublicHttpUrl(raw: string): boolean {
     return false;
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return false;
-  const host = url.hostname.toLowerCase();
+  const host = url.hostname.toLowerCase().replace(/^\[(.*)\]$/, "$1");
+  if (!host) return false;
   if (
     host === "localhost" ||
-    host === "127.0.0.1" ||
-    host === "0.0.0.0" ||
-    host === "::1" ||
     host.endsWith(".localhost") ||
     host.endsWith(".local") ||
     host.endsWith(".internal")
   ) {
     return false;
   }
-  if (/^10\./.test(host) || /^192\.168\./.test(host) || /^169\.254\./.test(host)) return false;
-  if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return false;
+  if (host.includes(":")) return !isPrivateIpv6(host);
+  if (isPrivateIpv4(host)) return false;
   return true;
 }
 
-
 function metaContent(html: string, key: string): string | undefined {
-  const patterns = [
-    new RegExp(`<meta\\b[^>]*\\b(?:property|name)=["']${key}["'][^>]*\\bcontent=["']([^"']*)["']`, "i"),
-    new RegExp(`<meta\\b[^>]*\\bcontent=["']([^"']*)["'][^>]*\\b(?:property|name)=["']${key}["']`, "i")
-  ];
-  for (const pattern of patterns) {
-    const match = html.match(pattern);
-    if (match) {
-      const value = decodeHtmlEntities(match[1]).trim();
+  const target = key.toLowerCase();
+  const tags = html.match(/<meta\b[^>]*>/gi) ?? [];
+  for (const tag of tags) {
+    const attr =
+      tag.match(/\b(?:property|name)\s*=\s*"([^"]*)"/i)?.[1] ??
+      tag.match(/\b(?:property|name)\s*=\s*'([^']*)'/i)?.[1];
+    if (!attr || attr.toLowerCase() !== target) continue;
+    const raw =
+      tag.match(/\bcontent\s*=\s*"([^"]*)"/i)?.[1] ??
+      tag.match(/\bcontent\s*=\s*'([^']*)'/i)?.[1];
+    if (raw !== undefined) {
+      const value = decodeHtmlEntities(raw).trim();
       if (value) return value;
     }
   }
@@ -94,7 +133,9 @@ function metaContent(html: string, key: string): string | undefined {
 function resolveUrl(raw: string | undefined, base: string): string | undefined {
   if (!raw) return undefined;
   try {
-    return new URL(raw, base).href;
+    const parsed = new URL(raw, base);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return undefined;
+    return parsed.href;
   } catch {
     return undefined;
   }
@@ -134,13 +175,17 @@ export type ComposeResult =
   | { ok: true; body: string; images: FeedImage[] }
   | { ok: false; error: string };
 
-export function normalizeCompose(input: ComposeInput): ComposeResult {
-  const body = typeof input.body === "string" ? input.body.trim() : "";
+export function normalizeCompose(input: unknown): ComposeResult {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { ok: false, error: "本文が空です。" };
+  }
+  const record = input as ComposeInput;
+  const body = typeof record.body === "string" ? record.body.trim() : "";
   if (!body) return { ok: false, error: "本文が空です。" };
   if ([...body].length > MAX_BODY_LENGTH) {
     return { ok: false, error: `本文は${MAX_BODY_LENGTH}文字までです。` };
   }
-  const rawImages = input.images === undefined ? [] : input.images;
+  const rawImages = record.images === undefined ? [] : record.images;
   if (!Array.isArray(rawImages)) return { ok: false, error: "images は配列で送ってください。" };
   if (rawImages.length > MAX_IMAGES) {
     return { ok: false, error: `画像は${MAX_IMAGES}枚までです。` };

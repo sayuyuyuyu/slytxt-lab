@@ -41,10 +41,18 @@ test("compose: ローカルや私有アドレスは取りに行かない", () =>
   for (const bad of [
     "http://localhost:8787/",
     "http://127.0.0.1/",
+    "http://127.0.0.2/",
+    "http://0.0.0.1/",
     "http://10.0.0.5/",
+    "http://100.64.0.1/",
     "http://192.168.1.10/",
     "http://172.20.0.1/",
     "http://169.254.169.254/latest/meta-data/",
+    "http://[::1]/",
+    "http://[::]/",
+    "http://[fe80::1]/",
+    "http://[fc00::1]/",
+    "http://[::ffff:127.0.0.1]/",
     "http://printer.local/",
     "ftp://example.com/"
   ]) {
@@ -85,6 +93,21 @@ test("compose: OGP が無ければ title / description で代替し、site は�
   assert.equal(link.description, "要約です");
   assert.equal(link.site, "example.com");
   assert.equal(link.image, undefined);
+});
+
+test("compose: OGP は引用符内のアポストロフィを切らず、非 HTTP の og:image を捨てる", () => {
+  const html = `<html><head>
+    <meta property="og:title" content="Don't stop believing" />
+    <meta property="og:image" content="javascript:alert(1)" />
+  </head></html>`;
+  const link = parseOgp(html, "https://example.com/post");
+  assert.equal(link.title, "Don't stop believing");
+  assert.equal(link.image, undefined);
+});
+
+test("compose: null や配列は例外にせず失敗を返す", () => {
+  assert.equal(normalizeCompose(null).ok, false);
+  assert.equal(normalizeCompose([]).ok, false);
 });
 
 test("compose: 本文と画像の検証", () => {
@@ -386,4 +409,117 @@ test("api: 削除は ID の形を検証し、書き込みガードも通す", as
 test("api: 未知のパスは 404", async () => {
   const response = await handleFeedApi({ request: request("/api/unknown"), env: {} });
   assert.equal(response.status, 404);
+});
+
+test("api: リダイレクト先の内部アドレスは追跡せず、非 HTML は本文を読まない", async () => {
+  const seen = [];
+  const ssrf = await handleFeedApi({
+    request: request("/api/posts", {
+      method: "POST",
+      headers: writeHeaders,
+      body: JSON.stringify({ body: "https://example.com/redirect" })
+    }),
+    env: {
+      FEED: fakeDb(),
+      MEDIA: fakeMedia(),
+      FETCH: async (url) => {
+        seen.push(String(url));
+        return new Response(null, {
+          status: 302,
+          headers: { location: "http://169.254.169.254/latest/meta-data/" }
+        });
+      }
+    }
+  });
+  assert.equal(ssrf.status, 201);
+  assert.deepEqual(seen, ["https://example.com/redirect"]);
+  const ssrfPayload = await ssrf.json();
+  assert.equal(ssrfPayload.post.link, undefined);
+
+  const binary = await handleFeedApi({
+    request: request("/api/posts", {
+      method: "POST",
+      headers: writeHeaders,
+      body: JSON.stringify({ body: "https://example.com/video.mp4" })
+    }),
+    env: {
+      FEED: fakeDb(),
+      MEDIA: fakeMedia(),
+      FETCH: async () =>
+        new Response("binary", { status: 200, headers: { "content-type": "video/mp4" } })
+    }
+  });
+  assert.equal(binary.status, 201);
+  const binPayload = await binary.json();
+  assert.deepEqual(binPayload.post.link, { url: "https://example.com/video.mp4" });
+});
+
+test("api: JSON null は 400、過大ボディは 413、スキーム違い Origin は 403、D1 障害は 503", async () => {
+  const nullBody = await handleFeedApi({
+    request: request("/api/posts", { method: "POST", headers: writeHeaders, body: "null" }),
+    env: { FEED: fakeDb(), MEDIA: fakeMedia() }
+  });
+  assert.equal(nullBody.status, 400);
+
+  const huge = await handleFeedApi({
+    request: request("/api/posts", {
+      method: "POST",
+      headers: writeHeaders,
+      body: JSON.stringify({ body: "a".repeat(120_000) })
+    }),
+    env: { FEED: fakeDb(), MEDIA: fakeMedia() }
+  });
+  assert.equal(huge.status, 413);
+
+  assert.equal(
+    writeAllowed(
+      request("/api/posts", {
+        method: "POST",
+        headers: { "x-slytxt-client": "1", origin: "http://feed.slytxt.dev" }
+      })
+    ),
+    false
+  );
+  assert.equal(
+    writeAllowed(
+      request("/api/posts", {
+        method: "POST",
+        headers: { "x-slytxt-client": "1", origin: "https://feed.slytxt.dev" }
+      })
+    ),
+    true
+  );
+
+  const noDb = await handleFeedApi({ request: request("/api/posts"), env: {} });
+  assert.equal(noDb.status, 500);
+
+  const brokenDb = {
+    prepare() {
+      throw new Error("D1 down");
+    }
+  };
+  const failedList = await handleFeedApi({ request: request("/api/posts"), env: { FEED: brokenDb } });
+  assert.equal(failedList.status, 503);
+
+  const zeroChangesDb = {
+    prepare() {
+      const statement = {
+        bind() {
+          return statement;
+        },
+        async run() {
+          return { meta: { changes: 0 } };
+        }
+      };
+      return statement;
+    }
+  };
+  const missingDelete = await handleFeedApi({
+    request: request("/api/posts/01JC0000000000000000000001", {
+      method: "DELETE",
+      headers: { "x-slytxt-client": "1" }
+    }),
+    env: { FEED: zeroChangesDb }
+  });
+  assert.equal(missingDelete.status, 404);
 });

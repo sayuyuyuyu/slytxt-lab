@@ -21,8 +21,8 @@ const projectSchema = z.object({
   started: z.coerce.date(),
   updated: z.coerce.date().optional(),
   status: z.enum(["planning", "active", "maintenance", "paused", "completed"]),
-  repo: z.url().optional(),
-  demo: z.url().optional(),
+  repo: z.url({ protocol: /^https?$/ }).optional(),
+  demo: z.url({ protocol: /^https?$/ }).optional(),
   tags: z.array(z.string()).default([]),
   draft: z.boolean().default(false)
 });
