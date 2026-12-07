@@ -1,3 +1,5 @@
+@[共通規範](/Users/slytxt/harness/AGENTS.md)
+
 # 作業方針
 
 - 原則として日本語で、簡潔に報告する。
