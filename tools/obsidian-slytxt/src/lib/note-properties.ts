@@ -1,4 +1,4 @@
-import { deriveTitle } from "./frontmatter.ts";
+import { deriveTitle, isEmbedOnlyLine } from "./frontmatter.ts";
 import { deriveDescription, firstImageSource } from "./publish-plan.ts";
 import { isPublishCategory, type PublishCategory } from "./slug.ts";
 
@@ -45,22 +45,23 @@ export function missingProperties({
 
   const patch: PropertyPatch = {};
   const rawCategory = String(front.category ?? "").trim();
-  const category = isPublishCategory(rawCategory) ? rawCategory : defaultCategory;
   if (!isPublishCategory(rawCategory)) patch.category = defaultCategory;
 
   const lines = text.split("\n");
-  const firstIndex = lines.findIndex((line) => line.trim() !== "");
-  const firstLine = lines[firstIndex] ?? "";
-  const headingText = firstLine.match(/^#{1,6}\s+(.+?)\s*$/)?.[1]?.trim() ?? "";
+  const titleLineIndex = lines.findIndex((line) => {
+    const trimmed = line.trim();
+    return Boolean(trimmed) && !isEmbedOnlyLine(trimmed);
+  });
+  const titleLine = titleLineIndex >= 0 ? (lines[titleLineIndex] ?? "") : "";
+  const headingText = titleLine.match(/^#{1,6}\s+(.+?)\s*$/)?.[1]?.trim() ?? "";
   const title = String(front.title ?? "").trim();
   const titleFromBody = headingText || deriveTitle("", text);
-  const usesFirstLine = !title && titleFromBody !== "";
-  if (usesFirstLine) patch.title = titleFromBody;
+  const usesTitleLine = !title && titleFromBody !== "";
+  if (usesTitleLine) patch.title = titleFromBody;
 
   if (!String(front.description ?? "").trim()) {
-
     const rest = lines.filter((line, index) => {
-      if (usesFirstLine && index === firstIndex) return false;
+      if (usesTitleLine && index === titleLineIndex) return false;
       return !/^\s*(#[^\s#]+\s*)+$/.test(line);
     });
     patch.description = deriveDescription(rest.join("\n"));
@@ -100,12 +101,13 @@ export function panelValues(input: NotePropertiesInput): PanelValues {
     return given || (fallback ?? "");
   };
 
+  const rawCategory = String(front.category ?? "").trim();
   const cover = String(front.cover ?? "").trim();
   return {
     title: text(front.title, missing.title as string | undefined),
     description: text(front.description, missing.description as string | undefined),
-    category: isPublishCategory(String(front.category ?? ""))
-      ? (front.category as PublishCategory)
+    category: isPublishCategory(rawCategory)
+      ? rawCategory
       : ((missing.category as PublishCategory | undefined) ?? input.defaultCategory),
     tags: normalizeTags(front.tags).length > 0 ? normalizeTags(front.tags) : normalizeTags(missing.tags),
     cover,

@@ -5,7 +5,7 @@ import { PublishPanel } from "./src/publish-panel";
 import { publishNote, readPublishOutcome, type GitHubRequest, type GitHubResponse, type PublishOutcome } from "./src/lib/github";
 import { classifyEmbedUrl, embedInsertion, embedLabel } from "./src/lib/embed";
 import { MAX_COVER_BYTES, MediaError, uploadCover, type MediaRequest } from "./src/lib/media";
-import { extractExtras } from "./src/lib/frontmatter";
+import { extractExtras, splitFrontmatter } from "./src/lib/frontmatter";
 import { panelValues, type PanelValues } from "./src/lib/note-properties";
 import { bodyImageSources, firstImageSource, preparePublish } from "./src/lib/publish-plan";
 import { PublishError } from "./src/lib/github";
@@ -125,19 +125,13 @@ export default class SlytxtPublishPlugin extends Plugin {
     await this.saveData(this.settings);
   }
 
-  /* ---- 公開直前の入力パネル（#905） ---- */
-
-  /**
-   * 公開パネルを開く。値は frontmatter と本文から実値で入れておく。
-   * 書いている間はノート画面に何も出さない。
-   */
   private async openPublishPanel(file: TFile): Promise<void> {
     if (!this.settings.token) {
       new Notice("設定で GitHub トークンを登録してください。");
       return;
     }
     const raw = await this.app.vault.read(file);
-    const body = raw.replace(/^---\n[\s\S]*?\n---\n?/, "");
+    const { body } = splitFrontmatter(raw);
     const cache = this.app.metadataCache.getFileCache(file);
     const initial = panelValues({
       frontmatter: cache?.frontmatter ?? null,
@@ -149,18 +143,31 @@ export default class SlytxtPublishPlugin extends Plugin {
       bodyImages: bodyImageSources(body),
       previewCover: (source) => this.coverPreviewUrl(file, source),
       uploadCover: () => this.pickAndUploadCoverForPanel(),
-      submit: (values) => void this.publish(file, values)
+      submit: (values) => {
+        void this.publish(file, values);
+      }
     }).open();
   }
 
-  /** パネルのプレビュー用。Vault 内の画像はローカルの URL にする。 */
+  private resolveVaultImage(file: TFile, source: string): TFile | null {
+    const direct = this.app.metadataCache.getFirstLinkpathDest(source, file.path);
+    if (direct) return direct;
+    try {
+      const decoded = decodeURIComponent(source);
+      if (decoded !== source) {
+        return this.app.metadataCache.getFirstLinkpathDest(decoded, file.path);
+      }
+    } catch {
+    }
+    return null;
+  }
+
   private coverPreviewUrl(file: TFile, source: string): string {
     if (/^https?:\/\//.test(source)) return source;
-    const target = this.app.metadataCache.getFirstLinkpathDest(source, file.path);
+    const target = this.resolveVaultImage(file, source);
     return target ? this.app.vault.getResourcePath(target) : "";
   }
 
-  /** パネルからのアップロード。失敗は通知で伝え、パネルには空文字を返す。 */
   private async pickAndUploadCoverForPanel(): Promise<string> {
     try {
       return await this.pickAndUploadCover();
@@ -170,7 +177,6 @@ export default class SlytxtPublishPlugin extends Plugin {
     }
   }
 
-  /** 画像を選ばせてアップロードし、カーソル位置へ Markdown 画像として差し込む。 */
   private async insertUploadedImage(editor: Editor): Promise<void> {
     try {
       if (!this.settings.uploadToken) {
@@ -193,7 +199,6 @@ export default class SlytxtPublishPlugin extends Plugin {
     }
   }
 
-  /** 埋め込み URL の入力モーダルを開き、カーソル位置へ差し込む。 */
   private openEmbedModal(editor: Editor): void {
     new EmbedModal(this.app, (url) => {
       const info = classifyEmbedUrl(url);
@@ -206,9 +211,6 @@ export default class SlytxtPublishPlugin extends Plugin {
     }).open();
   }
 
-
-
-  /** 画像を選ばせてアップロードし、公開 URL を返す（frontmatter にはまだ書かない）。 */
   private async pickAndUploadCover(): Promise<string> {
     if (!this.settings.uploadToken) {
       throw new MediaError("設定でアップロード用トークンを登録してください。");
@@ -225,7 +227,6 @@ export default class SlytxtPublishPlugin extends Plugin {
     );
   }
 
-  /** 画像ファイルを選ばせて media Worker へ上げ、frontmatter の cover に URL を差す。 */
   private async uploadCoverFor(file: TFile): Promise<string> {
     const url = await this.pickAndUploadCover();
     await this.app.fileManager.processFrontMatter(file, (front) => {
@@ -235,27 +236,36 @@ export default class SlytxtPublishPlugin extends Plugin {
     return url;
   }
 
-  /** カバー未指定（本文の先頭の画像）のときの自動カバー。画像が無ければ空文字。 */
   private async resolveAutoCover(file: TFile, bodyText: string): Promise<string> {
     const source = firstImageSource(bodyText);
-    return source ? this.resolveCoverSource(file, source) : "";
+    return source ? this.resolveCoverSource(file, source, false) : "";
   }
 
-  /**
-   * 画像の参照を公開 URL にする。URL はそのまま、Vault 内のファイルは
-   * media Worker へ上げる。取れない場合は空文字（カバーなしで公開する）。
-   */
-  private async resolveCoverSource(file: TFile, source: string): Promise<string> {
+  private async resolveCoverSource(file: TFile, source: string, notifyOnFailure: boolean): Promise<string> {
     if (!source) return "";
     if (/^https?:\/\//.test(source)) return source;
-    if (!this.settings.uploadToken) return "";
+    if (!this.settings.uploadToken) {
+      if (notifyOnFailure) {
+        new Notice("カバー画像のアップロードにはアップロード用トークンが必要です。カバーなしで公開します。", 10000);
+      }
+      return "";
+    }
     try {
-      const target = this.app.metadataCache.getFirstLinkpathDest(source, file.path);
-      if (!target) return "";
+      const target = this.resolveVaultImage(file, source);
+      if (!target) {
+        if (notifyOnFailure) new Notice("指定したカバー画像が見つからないためカバーなしで公開します。", 10000);
+        return "";
+      }
       const mime = MIME_BY_EXTENSION[target.extension.toLowerCase()];
-      if (!mime) return "";
+      if (!mime) {
+        if (notifyOnFailure) new Notice("未対応の画像形式のためカバーなしで公開します。", 10000);
+        return "";
+      }
       const bytes = await this.app.vault.readBinary(target);
-      if (bytes.byteLength === 0 || bytes.byteLength > MAX_COVER_BYTES) return "";
+      if (bytes.byteLength === 0 || bytes.byteLength > MAX_COVER_BYTES) {
+        if (notifyOnFailure) new Notice("カバー画像のサイズが範囲外のためカバーなしで公開します。", 10000);
+        return "";
+      }
       return await uploadCover(
         this.mediaRequest(),
         this.settings.uploadToken,
@@ -263,60 +273,64 @@ export default class SlytxtPublishPlugin extends Plugin {
         mime,
         crypto.randomUUID()
       );
-    } catch {
+    } catch (error) {
+      if (notifyOnFailure) {
+        const message = error instanceof Error ? error.message : String(error);
+        new Notice(`カバー画像をアップロードできませんでした（カバーなしで公開します）: ${message}`, 10000);
+      }
       return "";
     }
   }
 
-  /**
-   * パネルの値だけで PR を作る（#905）。frontmatter が空でも公開できる。
-   * 既存の PR 作成・自動マージ・本番反映の流れはそのまま使う。
-   */
   private async publish(file: TFile, values: PanelValues): Promise<void> {
-    const raw = await this.app.vault.read(file);
-    const frontmatterMatch = raw.match(/^---\n([\s\S]*?)\n---/);
-    const bodyText = raw.replace(/^---\n[\s\S]*?\n---\n?/, "");
-    const cover =
-      values.coverMode === "set"
-        ? await this.resolveCoverSource(file, values.cover)
-        : values.coverMode === "auto"
-          ? await this.resolveAutoCover(file, bodyText)
-          : "";
-    const cache = this.app.metadataCache.getFileCache(file);
-    const payload = preparePublish(
-      {
-        name: file.basename,
-        category: values.category,
-        title: values.title,
-        description: values.description,
-        tags: values.tags,
-        ...(cover ? { cover } : {}),
-        published: (cache?.frontmatter?.published as string | undefined) ?? undefined,
-        updated: (cache?.frontmatter?.updated as string | undefined) ?? undefined,
-        extras: extractExtras(frontmatterMatch?.[1] ?? ""),
-        body: bodyText
-      },
-      todayInTokyo()
-    );
-
-    new Notice("PR を作成しています…");
     try {
+      const raw = await this.app.vault.read(file);
+      const { frontmatter, body: bodyText } = splitFrontmatter(raw);
+      const cover =
+        values.coverMode === "set"
+          ? await this.resolveCoverSource(file, values.cover, true)
+          : values.coverMode === "auto"
+            ? await this.resolveAutoCover(file, bodyText)
+            : "";
+      const cache = this.app.metadataCache.getFileCache(file);
+      const payload = preparePublish(
+        {
+          name: file.basename,
+          category: values.category,
+          title: values.title,
+          description: values.description,
+          tags: values.tags,
+          ...(cover ? { cover } : {}),
+          published: cache?.frontmatter?.published != null ? String(cache.frontmatter.published) : undefined,
+          updated: cache?.frontmatter?.updated != null ? String(cache.frontmatter.updated) : undefined,
+          extras: extractExtras(frontmatter),
+          body: bodyText
+        },
+        todayInTokyo()
+      );
+
+      new Notice("PR を作成しています…");
       const result = await publishNote(this.request(), this.settings, {
         category: payload.category,
         slug: payload.slug,
         title: payload.title,
         content: payload.content
       });
-      // 再公開で updated を引き継ぐため、公開日と更新日だけはノートに残す。
-      await this.app.fileManager.processFrontMatter(file, (front) => {
-        front.published = payload.frontmatter.published;
-        if (payload.frontmatter.updated) front.updated = payload.frontmatter.updated;
-      });
-      // 次に開いたときカテゴリが既定の misc に戻らないよう、選んだものを覚える。
-      if (this.settings.defaultCategory !== values.category) {
-        this.settings.defaultCategory = values.category;
-        await this.saveSettings();
+
+      try {
+        await this.app.fileManager.processFrontMatter(file, (front) => {
+          front.published = payload.frontmatter.published;
+          if (payload.frontmatter.updated) front.updated = payload.frontmatter.updated;
+        });
+        if (this.settings.defaultCategory !== values.category) {
+          this.settings.defaultCategory = values.category;
+          await this.saveSettings();
+        }
+      } catch (localError) {
+        const message = localError instanceof Error ? localError.message : String(localError);
+        new Notice(`PR は作成されましたがローカル設定の保存に失敗しました: ${message}`, 12000);
       }
+
       const share = shareTarget(payload.category, payload.slug, payload.frontmatter.title);
       new PublishResultModal(this.app, {
         prNumber: result.prNumber,
@@ -334,34 +348,31 @@ export default class SlytxtPublishPlugin extends Plugin {
     }
   }
 
-  /**
-   * 自動マージが失敗したときだけ知らせる（#936）。成功は完了表示で足りる。
-   * 30 秒ごとに最大 10 分見て、判定できなければ黙って諦める。
-   */
   private watchPublish(prNumber: number): void {
     if (!prNumber) return;
     let tries = 0;
-    const timer = window.setInterval(async () => {
-      tries += 1;
-      if (tries > 20) {
+    const timer = this.registerInterval(
+      window.setInterval(async () => {
+        tries += 1;
+        if (tries > 20) {
+          window.clearInterval(timer);
+          return;
+        }
+        let outcome: PublishOutcome;
+        try {
+          outcome = await readPublishOutcome(this.request(), this.settings, prNumber);
+        } catch {
+          return;
+        }
+        if (outcome.state === "pending") return;
         window.clearInterval(timer);
-        return;
-      }
-      let outcome: PublishOutcome;
-      try {
-        outcome = await readPublishOutcome(this.request(), this.settings, prNumber);
-      } catch {
-        return;
-      }
-      if (outcome.state === "pending") return;
-      window.clearInterval(timer);
-      if (outcome.state === "failed") {
-        new Notice(`公開できませんでした: ${outcome.reason}`, 15000);
-      }
-    }, 30_000);
+        if (outcome.state === "failed") {
+          new Notice(`公開できませんでした: ${outcome.reason}`, 15000);
+        }
+      }, 30_000)
+    );
   }
 
-  /** Obsidian の requestUrl を、テスト可能な GitHubRequest の形に合わせる。 */
   private request(): GitHubRequest {
     return async ({ url, method, headers, body }): Promise<GitHubResponse> => {
       const response = await requestUrl({
@@ -381,7 +392,6 @@ export default class SlytxtPublishPlugin extends Plugin {
     };
   }
 
-  /** 二進数ボディ用（カバー画像のアップロード）。 */
   private mediaRequest(): MediaRequest {
     return async ({ url, method, headers, body }) => {
       const response = await requestUrl({ url, method, headers, body, throw: false });
@@ -404,13 +414,12 @@ const MIME_BY_EXTENSION: Record<string, string> = {
   webp: "image/webp"
 };
 
-/**
- * 端末のファイル選択を開き、画像1枚の中身を返す。キャンセル時は null。
- *
- * - input は DOM に挿さないと開かない環境がある（iOS の WKWebView）。
- * - ボタンのクリックと同じタスクで click() を呼ぶ（ユーザー操作の扱いが
- *   切れると、モバイルでファイル選択が開かない）。
- */
+function mimeFromFile(file: File): string {
+  if (file.type) return file.type;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return MIME_BY_EXTENSION[ext] ?? "image/jpeg";
+}
+
 function pickImageFile(): Promise<{ bytes: ArrayBuffer; mime: string } | null> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
@@ -435,7 +444,7 @@ function pickImageFile(): Promise<{ bytes: ArrayBuffer; mime: string } | null> {
       }
       void file
         .arrayBuffer()
-        .then((bytes) => done({ bytes, mime: file.type || "image/jpeg" }))
+        .then((bytes) => done({ bytes, mime: mimeFromFile(file) }))
         .catch(() => done(null));
     });
     input.addEventListener("cancel", () => done(null));

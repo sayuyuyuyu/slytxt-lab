@@ -22,7 +22,7 @@ export class EmbedModal extends Modal {
         this.url = value.trim();
       });
       text.inputEl.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") {
+        if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) {
           event.preventDefault();
           this.submit();
         }

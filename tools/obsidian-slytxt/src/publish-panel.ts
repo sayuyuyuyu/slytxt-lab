@@ -117,7 +117,7 @@ export class PublishPanel extends Modal {
       attr: { id: "slytxt-field-tags" }
     });
     this.tagInputEl.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter") return;
+      if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
       event.preventDefault();
       this.flushTagInput();
     });
@@ -161,10 +161,14 @@ export class PublishPanel extends Modal {
   }
 
   private addTag(raw: string): void {
-    const tag = raw.trim().replace(/^#/, "");
-    if (!tag || this.values.tags.includes(tag) || this.values.tags.length >= 10) return;
-    this.values.tags.push(tag);
-    this.renderTags();
+    let added = false;
+    for (const part of raw.split(/[,、]/)) {
+      const tag = part.trim().replace(/^#/, "");
+      if (!tag || this.values.tags.includes(tag) || this.values.tags.length >= 10) continue;
+      this.values.tags.push(tag);
+      added = true;
+    }
+    if (added) this.renderTags();
   }
 
   private renderTags(): void {
