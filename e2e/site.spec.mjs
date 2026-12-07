@@ -369,6 +369,12 @@ test.describe("site: JavaScript 無効", () => {
     await page.goto(`${SITE_URL}/articles/comic/e2e-embed/`);
     await expect(page.locator("[data-like-button]")).toBeHidden();
   });
+
+  test("site: JavaScript 無効でも成人向け記事の注意文と本文を読める", async ({ page }) => {
+    await page.goto(`${SITE_URL}/articles/misc/e2e-adult/`);
+    await expect(page.locator("noscript .adult-gate")).toBeVisible();
+    await expect(page.locator("[data-adult-content]")).toBeVisible();
+  });
 });
 
 test("site: 印刷時はタグ絞り込みを出さない", async ({ page }) => {
@@ -476,4 +482,20 @@ test("site: テーマ切替で light クラス・localStorage・theme-color が�
   await toggle.click();
   await expect(page.locator("html")).not.toHaveClass(/light/);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#1f2d40");
+});
+
+test("site: 成人向け記事は同意ボタンで解除され、再読み込み後も保持される", async ({ page }) => {
+  await page.goto(`${SITE_URL}/articles/misc/e2e-adult/`);
+  const gate = page.locator("[data-adult-gate]");
+  const body = page.locator("[data-adult-content]");
+  await expect(gate).toBeVisible();
+  await expect(body).toBeHidden();
+
+  await page.locator("[data-adult-accept]").click();
+  await expect(gate).toBeHidden();
+  await expect(body).toBeVisible();
+
+  await page.reload();
+  await expect(gate).toBeHidden();
+  await expect(body).toBeVisible();
 });

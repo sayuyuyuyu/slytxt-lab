@@ -48,9 +48,18 @@ if [ "$state" != "MERGED" ]; then
   timeout="${LAND_TIMEOUT_SECONDS:-1800}"
   deadline=$(( $(date +%s) + timeout ))
   while true; do
-    state="$(gh pr view "$number" --json state --jq .state 2>/dev/null || true)"
+    info="$(gh pr view "$number" --json state,mergeStateStatus --jq '[.state, (.mergeStateStatus // "")] | @tsv' 2>/dev/null || true)"
+    state="$(printf '%s' "$info" | cut -f1)"
+    merge_state="$(printf '%s' "$info" | cut -f2)"
     if [ "$state" = "MERGED" ]; then
       break
+    fi
+    if [ "$state" = "CLOSED" ]; then
+      echo "PR #$number はマージされずに閉じています" >&2
+      exit 1
+    fi
+    if [ "$merge_state" = "BEHIND" ]; then
+      gh pr update-branch "$number" >/dev/null 2>&1 || true
     fi
     if [ "$(date +%s)" -ge "$deadline" ]; then
       echo "PR #$number が $timeout 秒以内にマージされませんでした" >&2

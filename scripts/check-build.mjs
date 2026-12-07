@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 const root = path.resolve(process.argv[2] ?? "dist");
-const SITE_ORIGIN = "https://slytxt.dev";
+const SITE_ORIGIN = new URL(process.env.SITE_URL || "https://slytxt.dev").origin;
 async function files(directory) {
   const result = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -65,6 +65,15 @@ let checkedSitemapLastmods = 0;
 let checkedSitemapExclusions = 0;
 let checkedRssMeta = 0;
 let checkedRssItems = 0;
+function decodeHtml(value) {
+  return value
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&apos;", "'")
+    .replaceAll("&amp;", "&");
+}
 function unescapeXml(value) {
   return value
     .replaceAll("&lt;", "<")
@@ -107,18 +116,21 @@ for (const file of htmlFiles) {
   const route = "/" + relative.replace(/index\.html$/, "");
   if ((html.match(/<h1(?:\s|>)/g) ?? []).length !== 1)
     issues.push(`${relative}: expected one h1`);
-  const title = html.match(/<title>([^<]*)<\/title>/)?.[1]?.trim();
+  const titleRaw = html.match(/<title>([^<]*)<\/title>/)?.[1]?.trim();
+  const title = titleRaw ? decodeHtml(titleRaw) : undefined;
   if (title) checkedTitles++;
   else issues.push(`${relative}: missing or empty title`);
   const descriptionTag = html.match(/<meta\b[^>]*\bname="description"[^>]*>/)?.[0];
-  const description = descriptionTag?.match(/\bcontent="([^"]*)"/)?.[1]?.trim();
+  const descriptionRaw = descriptionTag?.match(/\bcontent="([^"]*)"/)?.[1]?.trim();
+  const description = descriptionRaw ? decodeHtml(descriptionRaw) : undefined;
   if (description) checkedDescriptions++;
   else issues.push(`${relative}: missing or empty meta description`);
   const metaContent = (attr, name) => {
     const tag = html.match(
       new RegExp(`<meta\\b[^>]*\\b${attr}="${name}"[^>]*>`),
     )?.[0];
-    return tag?.match(/\bcontent="([^"]*)"/)?.[1]?.trim();
+    const raw = tag?.match(/\bcontent="([^"]*)"/)?.[1]?.trim();
+    return raw !== undefined ? decodeHtml(raw) : undefined;
   };
   const lang = html.match(/<html\b[^>]*\blang="([^"]*)"/)?.[1]?.trim();
   if (lang === "ja") checkedLangs++;
@@ -257,14 +269,6 @@ for (const file of htmlFiles) {
   } else if (!breadcrumbNav && breadcrumbLd) {
     issues.push(`${relative}: BreadcrumbList JSON-LD without breadcrumbs`);
   } else if (breadcrumbNav && breadcrumbLd) {
-    const decodeHtml = (value) =>
-      value
-        .replaceAll("&lt;", "<")
-        .replaceAll("&gt;", ">")
-        .replaceAll("&quot;", '"')
-        .replaceAll("&#39;", "'")
-        .replaceAll("&apos;", "'")
-        .replaceAll("&amp;", "&");
     const displayed = [];
     for (const m of breadcrumbNav.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([^<]*)<\/a>|<span\b[^>]*\baria-current="page"[^>]*>([^<]*)<\/span>/g)) {
       if (m[1] !== undefined) displayed.push({ href: m[1], label: decodeHtml(m[2].trim()) });
@@ -330,7 +334,11 @@ for (const file of htmlFiles) {
   }
 
   if (relative === "feed/index.html" || relative === "index.html") {
-    for (const marker of ["<!--feed:start-->", "<!--feed:end-->"])
+    const markers =
+      relative === "index.html"
+        ? ["<!--feed:section:start-->", "<!--feed:start-->", "<!--feed:end-->", "<!--feed:section:end-->"]
+        : ["<!--feed:start-->", "<!--feed:end-->"];
+    for (const marker of markers)
       if (html.includes(marker)) checkedFeedMarkers++;
       else issues.push(`${relative}: missing ${marker}`);
   }

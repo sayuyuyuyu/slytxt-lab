@@ -41,6 +41,8 @@ async function collectTargets() {
     }
     const appJs = path.join(toolsDir, tool.name, "public", "app.js");
     if ((await stat(appJs).catch(() => null))?.isFile()) targets.push(appJs);
+    const mainTs = path.join(toolsDir, tool.name, "main.ts");
+    if ((await stat(mainTs).catch(() => null))?.isFile()) targets.push(mainTs);
   }
   let rootEntries = [];
   try {
