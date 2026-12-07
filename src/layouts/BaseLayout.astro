@@ -244,6 +244,11 @@ const toJsonLd = (data: unknown) => JSON.stringify(data).replaceAll("<", "\\u003
               const delay = Math.min(Math.max(siblings.indexOf(el), 0), 6) * 45;
               el.style.transitionDelay = `${delay}ms`;
               el.classList.add("is-shown");
+              const clearDelay = () => {
+                el.style.transitionDelay = "";
+              };
+              el.addEventListener("transitionend", clearDelay, { once: true });
+              window.setTimeout(clearDelay, delay + 750);
               io.unobserve(el);
             }
           },
