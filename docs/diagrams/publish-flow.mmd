@@ -5,7 +5,7 @@ flowchart TD
   automerge["PR に自動マージ（squash）を設定"]
   ci["CI（チェック名 ci）"]
   merge["マージ"]
-  deploy["Cloudflare Pages が main をビルド<br/>slytxt.dev へ公開"]
+  deploy["Workers Builds が main をビルド<br/>slytxt-site（slytxt.dev）へ公開"]
 
   write --> cover --> branch --> automerge --> ci
   ci -->|成功したら| merge
