@@ -257,6 +257,34 @@ test("feed: リンクカードになった URL は本文に出さない", () => 
     }
   ]);
   assert.ok(noCard.includes('<a href="https://example.com/"'));
+
+  const redirected = renderFeedItems([
+    {
+      id: "4",
+      body: "メモ https://short.example/x 終わり",
+      createdAt: "2026-11-16T10:00:00.000Z",
+      images: [],
+      link: { url: "https://example.com/article", title: "Article", site: "example.com" }
+    }
+  ]);
+  assert.ok(!redirected.includes("https://short.example/x"));
+  assert.ok(redirected.includes("メモ"));
+  assert.ok(redirected.includes("終わり"));
+});
+
+test("feed: 引用符や山括弧で囲んだ URL に実体参照を巻き込まない", () => {
+  const html = renderFeedItems([
+    {
+      id: "1",
+      body: '"https://example.com/a" <https://example.com/b>',
+      createdAt: "2026-11-16T10:00:00.000Z",
+      images: []
+    }
+  ]);
+  assert.ok(html.includes('&quot;<a href="https://example.com/a"'));
+  assert.ok(html.includes('&lt;<a href="https://example.com/b"'));
+  assert.ok(!html.includes("example.com/a&quot;"));
+  assert.ok(!html.includes("example.com/b&gt;"));
 });
 
 test("feed: 次ページがあれば「もっと見る」を出し、0件では出さない", () => {

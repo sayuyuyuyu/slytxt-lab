@@ -1,9 +1,7 @@
 import { createFeedPost, decodeFeedCursor, deleteFeedPost, readFeedPage } from "./store.ts";
 import {
   IMAGE_TYPES,
-  MAX_BODY_LENGTH,
   MAX_IMAGE_BYTES,
-  MEDIA_KEY,
   feedMediaKey,
   feedPostId,
   firstUrl,
@@ -15,7 +13,13 @@ import { FEED_PAGE_SIZE, type FeedDatabase, type FeedEnv, type FeedPost } from "
 
 const MAX_HTML_BYTES = 300 * 1024;
 
+const MAX_REDIRECTS = 5;
+
 const OGP_TIMEOUT_MS = 5000;
+
+const DB_ERROR = "フィードのデータベース（D1）の操作に失敗しました。";
+
+const MEDIA_ERROR = "画像の保存先（R2）の操作に失敗しました。";
 
 export type MediaBucket = {
   put(
@@ -56,7 +60,7 @@ export function writeAllowed(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
   try {
-    return new URL(origin).host === (request.headers.get("host") ?? "");
+    return new URL(origin).origin === new URL(request.url).origin;
   } catch {
     return false;
   }
@@ -64,11 +68,49 @@ export function writeAllowed(request: Request): boolean {
 
 const STATE_CHANGING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-async function readJson(request: Request, limit = 100_000): Promise<unknown> {
+type JsonBodyResult = { ok: true; value: unknown } | { ok: false; status: number; message: string };
+
+async function readJson(request: Request, limit = 100_000): Promise<JsonBodyResult> {
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > limit) {
+    return { ok: false, status: 413, message: "リクエストが大きすぎます" };
+  }
   const text = await request.text();
-  if (new TextEncoder().encode(text).length > limit) throw new Error("リクエストが大きすぎます");
-  if (!text) return {};
-  return JSON.parse(text);
+  if (new TextEncoder().encode(text).length > limit) {
+    return { ok: false, status: 413, message: "リクエストが大きすぎます" };
+  }
+  if (!text) return { ok: true, value: {} };
+  try {
+    return { ok: true, value: JSON.parse(text) };
+  } catch {
+    return { ok: false, status: 400, message: "JSON を読めません" };
+  }
+}
+
+async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return (await response.text()).slice(0, maxBytes);
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = "";
+  try {
+    while (total < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done || !value) break;
+      const remaining = maxBytes - total;
+      const chunk = value.byteLength > remaining ? value.subarray(0, remaining) : value;
+      text += decoder.decode(chunk, { stream: true });
+      total += chunk.byteLength;
+      if (total >= maxBytes) {
+        await reader.cancel();
+        break;
+      }
+    }
+    text += decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+  return text;
 }
 
 async function uploadMedia(request: Request, env: FeedApiEnv): Promise<Response> {
@@ -78,27 +120,50 @@ async function uploadMedia(request: Request, env: FeedApiEnv): Promise<Response>
   if (!key) {
     return error(`画像は ${Object.keys(IMAGE_TYPES).join(" / ")} のいずれかにしてください。`, 415);
   }
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES) {
+    return error(`画像は${Math.floor(MAX_IMAGE_BYTES / 1024 / 1024)}MBまでです。`, 413);
+  }
   const body = await request.arrayBuffer();
   if (body.byteLength === 0) return error("画像が空です。", 400);
   if (body.byteLength > MAX_IMAGE_BYTES) {
     return error(`画像は${Math.floor(MAX_IMAGE_BYTES / 1024 / 1024)}MBまでです。`, 413);
   }
-  await env.MEDIA.put(`pub/${key}`, body, { httpMetadata: { contentType } });
+  try {
+    await env.MEDIA.put(`pub/${key}`, body, { httpMetadata: { contentType } });
+  } catch {
+    return error(MEDIA_ERROR, 503);
+  }
   return json({ key, url: `https://media.slytxt.dev/${key}` }, 201);
 }
 
 async function fetchLink(env: FeedApiEnv, url: string): Promise<FeedPost["link"]> {
   if (!isPublicHttpUrl(url)) return undefined;
   const doFetch = env.FETCH ?? fetch;
+  let current = url;
   try {
-    const response = await doFetch(url, {
-      redirect: "follow",
-      signal: AbortSignal.timeout(OGP_TIMEOUT_MS),
-      headers: { "user-agent": "slytxt-feed/1.0 (+https://slytxt.dev/)" }
-    });
-    if (!response.ok) return { url };
-    const html = (await response.text()).slice(0, MAX_HTML_BYTES);
-    return parseOgp(html, response.url || url);
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      if (!isPublicHttpUrl(current)) return undefined;
+      const response = await doFetch(current, {
+        redirect: "manual",
+        signal: AbortSignal.timeout(OGP_TIMEOUT_MS),
+        headers: { "user-agent": "slytxt-feed/1.0 (+https://slytxt.dev/)" }
+      });
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get("location");
+        if (!location || hop === MAX_REDIRECTS) return undefined;
+        current = new URL(location, current).href;
+        continue;
+      }
+      if (!response.ok) return { url: current };
+      const contentType = response.headers.get("content-type") ?? "";
+      if (contentType && !/^(?:text\/(?:html|plain)|application\/xhtml\+xml)/i.test(contentType)) {
+        return { url: response.url || current };
+      }
+      const html = await readBoundedText(response, MAX_HTML_BYTES);
+      return parseOgp(html, response.url || current);
+    }
+    return undefined;
   } catch {
     return undefined;
   }
@@ -115,16 +180,18 @@ async function mediaExists(env: FeedApiEnv, keys: string[]): Promise<boolean> {
 
 async function createPost(request: Request, env: FeedApiEnv): Promise<Response> {
   if (!env.FEED) return error("フィードのデータベース（D1）が未設定です。", 500);
-  let payload;
-  try {
-    payload = await readJson(request);
-  } catch (parseError) {
-    return error(parseError instanceof Error ? parseError.message : "JSON を読めません", 400);
-  }
-  const composed = normalizeCompose(payload as { body?: unknown; images?: unknown });
+  const parsed = await readJson(request);
+  if (!parsed.ok) return error(parsed.message, parsed.status);
+  const composed = normalizeCompose(parsed.value);
   if (!composed.ok) return error(composed.error, 400);
 
-  if (!(await mediaExists(env, composed.images.map((image) => image.key)))) {
+  let exists: boolean;
+  try {
+    exists = await mediaExists(env, composed.images.map((image) => image.key));
+  } catch {
+    return error(MEDIA_ERROR, 503);
+  }
+  if (!exists) {
     return error("添付した画像が見つかりません。アップロードからやり直してください。", 400);
   }
 
@@ -137,11 +204,16 @@ async function createPost(request: Request, env: FeedApiEnv): Promise<Response> 
     images: composed.images,
     ...(link ? { link } : {})
   };
-  await createFeedPost(env.FEED as FeedDatabase, post);
+  try {
+    await createFeedPost(env.FEED as FeedDatabase, post);
+  } catch {
+    return error(DB_ERROR, 503);
+  }
   return json({ post }, 201);
 }
 
 async function listPosts(request: Request, env: FeedApiEnv): Promise<Response> {
+  if (!env.FEED) return error("フィードのデータベース（D1）が未設定です。", 500);
   const cursor = decodeFeedCursor(new URL(request.url).searchParams.get("before"));
   if (cursor === null) {
     return error(
@@ -149,12 +221,16 @@ async function listPosts(request: Request, env: FeedApiEnv): Promise<Response> {
       400
     );
   }
-  const { posts, nextBefore } = await readFeedPage(env.FEED, {
-    before: cursor.before,
-    beforeId: cursor.beforeId,
-    limit: FEED_PAGE_SIZE
-  });
-  return json({ posts, nextBefore });
+  try {
+    const { posts, nextBefore } = await readFeedPage(env.FEED, {
+      before: cursor.before,
+      beforeId: cursor.beforeId,
+      limit: FEED_PAGE_SIZE
+    });
+    return json({ posts, nextBefore });
+  } catch {
+    return error(DB_ERROR, 503);
+  }
 }
 
 const POST_ID = /^[0-9A-HJKMNP-TV-Z]{26}$/;
@@ -162,9 +238,13 @@ const POST_ID = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 async function deletePost(env: FeedApiEnv, id: string): Promise<Response> {
   if (!env.FEED) return error("フィードのデータベース（D1）が未設定です。", 500);
   if (!POST_ID.test(id)) return error("投稿 ID が不正です。", 400);
-  const removed = await deleteFeedPost(env.FEED, id, new Date().toISOString());
-  if (!removed) return error("投稿が見つかりません。", 404);
-  return json({ id, deleted: true });
+  try {
+    const removed = await deleteFeedPost(env.FEED, id, new Date().toISOString());
+    if (!removed) return error("投稿が見つかりません。", 404);
+    return json({ id, deleted: true });
+  } catch {
+    return error(DB_ERROR, 503);
+  }
 }
 
 export async function handleFeedApi({ request, env }: FeedApiContext): Promise<Response> {
@@ -183,5 +263,3 @@ export async function handleFeedApi({ request, env }: FeedApiContext): Promise<R
   if (pathname === "/api/media" && method === "POST") return uploadMedia(request, env);
   return error("not found", 404);
 }
-
-export { MAX_BODY_LENGTH, MEDIA_KEY };

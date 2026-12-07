@@ -6,20 +6,35 @@ export const FEED_END = "<!--feed:end-->";
 
 export const MEDIA_ORIGIN = "https://media.slytxt.dev";
 
-const URL_IN_TEXT = /(https?:\/\/[^\s<>"'）)】]+)/g;
+const URL_IN_TEXT = /https?:\/\/[^\s<>"'）)】]+/g;
 
 function linkify(text: string): string {
-  return escapeHtml(text).replace(URL_IN_TEXT, (url) => {
-    return `<a href="${url}" rel="noopener noreferrer" target="_blank">${url}</a>`;
-  });
+  let result = "";
+  let lastIndex = 0;
+  for (const match of text.matchAll(URL_IN_TEXT)) {
+    const start = match.index ?? 0;
+    const rawUrl = match[0];
+    result += escapeHtml(text.slice(lastIndex, start));
+    const safeUrl = escapeHtml(rawUrl);
+    result += `<a href="${safeUrl}" rel="noopener noreferrer" target="_blank">${safeUrl}</a>`;
+    lastIndex = start + rawUrl.length;
+  }
+  return result + escapeHtml(text.slice(lastIndex));
+}
+
+function stripCardUrl(body: string, cardUrl: string): string {
+  if (body.includes(cardUrl)) return body.split(cardUrl).join("");
+  const trimmed = cardUrl.endsWith("/") ? cardUrl.slice(0, -1) : `${cardUrl}/`;
+  if (body.includes(trimmed)) return body.split(trimmed).join("");
+  const first = body.match(/https?:\/\/[^\s<>"'）)】]+/);
+  if (first) return body.replace(first[0], "");
+  return body;
 }
 
 function renderBody(body: string, cardUrl?: string): string {
   let text = body;
   if (cardUrl) {
-    text = text.split(cardUrl).join("");
-
-    text = text
+    text = stripCardUrl(text, cardUrl)
       .replace(/[ \t]+\n/g, "\n")
       .replace(/\n[ \t]+/g, "\n")
       .replace(/[ \t]{2,}/g, " ");
