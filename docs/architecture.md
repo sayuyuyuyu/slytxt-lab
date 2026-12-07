@@ -104,7 +104,7 @@ refresh token が失効すると取得が失敗し続けます。一覧の notic
 - 描画は Shadow DOM 内で行うため、埋め込み先の CSS とは干渉しません。色は CSS 変数 `--xb-text` / `--xb-accent` / `--xb-muted` / `--xb-border` / `--xb-card` / `--xb-surface` で埋め込み先から調整できます。
 - URL に秘密文字列が含まれるため、埋め込み先は非公開の範囲に限ります。公開ページには置きません。
 
-テストは `tests/bookmarks.test.mjs`（lib 層）と `tests/bookmarks-functions.test.mjs`（Functions の HTTP 層）です。
+テストは `tests/bookmarks.test.mjs`（lib 層）、`tests/bookmarks-routes.test.mjs`（`src/lib/bookmarks/` の経路ハンドラ）、`tests/worker-routes.test.mjs`（`worker/index.ts` の振り分け）です。
 
 ### メディア（R2 と Worker: slytxt-media）
 
@@ -135,6 +135,6 @@ refresh token が失効すると取得が失敗し続けます。一覧の notic
 
 ## デプロイ
 
-- サイト本体は Cloudflare Workers（`slytxt-site`）。ドメイン `slytxt.dev` は `wrangler.jsonc` の `routes` で付けています。手でデプロイするときは `pnpm build` のあと `npx wrangler deploy` です。GitHub 連携（Workers Builds）はまだ繋いでいないため、マージ後の自動反映は未設定です（`docs/workers-cutover.md`）。ローカルで確かめるときは `npx wrangler dev`。
+- サイト本体は Cloudflare Workers（`slytxt-site`）。ドメイン `slytxt.dev` は `wrangler.jsonc` の `routes` で付けています。`main` へのマージで GitHub 連携（`Workers Builds: slytxt-site`）がビルド・デプロイします（PR ごとのプレビュービルドは未設定）。手でデプロイするときは `pnpm build` のあと `npx wrangler deploy`、ローカルで確かめるときは `npx wrangler dev` です。
 - 2つの Worker（media / feed）は `npx wrangler deploy -c tools/<対象>/wrangler.toml` で個別にデプロイします。wrangler はリポジトリの依存には足しません。
 - Workers への切り替え手順、secret の登録、独自ドメインの付け替え、`Workers Builds: slytxt-feed` との関係は `docs/workers-cutover.md` にまとめています。
