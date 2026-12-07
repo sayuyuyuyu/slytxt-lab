@@ -106,6 +106,6 @@ refresh token が失効すると、取得が失敗し続けます。症状は、
 
 ## デプロイ
 
-- サイト本体は Cloudflare Workers（`slytxt-site`）。ドメイン `slytxt.dev` は `wrangler.jsonc` の `routes` で付けています。手でデプロイするときは `pnpm build` のあと `npx wrangler deploy` です。GitHub 連携（Workers Builds）はまだ繋いでいないため、マージ後の自動反映は未設定です（`docs/workers-cutover.md`）。ローカルで確かめるときは `npx wrangler dev`。
+- サイト本体は Cloudflare Workers（`slytxt-site`）。ドメイン `slytxt.dev` は `wrangler.jsonc` の `routes` で付けています。`main` へのマージで GitHub 連携（`Workers Builds: slytxt-site`）がビルド・デプロイします（PR ごとのプレビュービルドは未設定）。手でデプロイするときは `pnpm build` のあと `npx wrangler deploy`、ローカルで確かめるときは `npx wrangler dev` です。
 - 2つの Worker（media / feed）は `npx wrangler deploy -c tools/<対象>/wrangler.toml` で個別にデプロイします。wrangler はリポジトリの依存には足しません。
 - Workers への切り替え手順、secret の登録、独自ドメインの付け替え、`Workers Builds: slytxt-feed` との関係は `docs/workers-cutover.md` にまとめています。

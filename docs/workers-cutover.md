@@ -5,7 +5,7 @@
 ## いまの状態（2026-12-04）
 
 - 本番は Cloudflare Workers（`slytxt-site`）。`slytxt.dev` は `wrangler.jsonc` の `routes`（`custom_domain`）で付いている。手順の 1〜4 は実施済み。
-- 残りは secret の登録（手順 3）と Pages プロジェクトの削除（手順 7）。Workers Builds（手順 5）と `functions/` の削除（手順 6）は実施済み。
+- 残りは secret の登録（手順 3）と Pages プロジェクトの削除（手順 7）。Workers Builds の `main` 連携（手順 5、PR プレビューは未設定）と `functions/` の削除（手順 6）は実施済み。
 - Pages のプロジェクト（`slytxt`）はドメインを外した状態で残っている。戻すときは手順の最後を見る。
 - 経路の処理は `src/lib/` にあり、`worker/index.ts` が呼ぶ。Pages Functions（`functions/`）は削除した。
 
@@ -54,7 +54,7 @@
 
    領域の付け替え中は、Pages と Worker のどちらか一方だけが答えられるので、短い間だけ応答しない時間がある。DNS の変更ではないので、名前解決の待ちはない。切り替わったかは `curl -s -o /dev/null -w '%{http_code}' https://slytxt.dev/about.html` が `307` を返すかで分かる（Pages は 404）。
 
-5. GitHub 連携（Workers Builds）を設定する。
+5. GitHub 連携（Workers Builds）を設定する（実施済み、`main` のみ）。
 
    - Cloudflare の Workers & Pages で `slytxt-site` を開き、Settings → Builds でリポジトリとブランチ（`main`）を繋ぐ。
    - ビルドコマンドは `pnpm install --frozen-lockfile && pnpm build`、デプロイコマンドは `npx wrangler deploy`。Node のバージョンは `.nvmrc` に合わせる。
