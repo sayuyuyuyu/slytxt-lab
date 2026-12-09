@@ -5,10 +5,10 @@
 ## デプロイ
 
 ```sh
-npx wrangler deploy -c tools/media-cloudflare/wrangler.toml
+pnpm --dir tools/media-cloudflare run deploy
 ```
 
-`wrangler.toml` の `routes` により `https://media.slytxt.dev` に割り当たります。バケット `slytxt-writer-media` は作成済みのものを使います（無い場合は `npx wrangler r2 bucket create slytxt-writer-media` で作成します）。
+`cloudflare.config.ts` の `domains` により `https://media.slytxt.dev` に割り当たります。バケット `slytxt-writer-media` は作成済みのものを使います（無い場合は `cf r2 buckets create slytxt-writer-media` で作成します）。
 
 ## アップロード（Obsidian プラグインのカバー画像用）
 
@@ -19,7 +19,8 @@ npx wrangler deploy -c tools/media-cloudflare/wrangler.toml
 - 認証には secret `UPLOAD_TOKEN` と一致する Bearer トークンが必要です。未設定の間は 503 を返します。
 
 ```sh
-npx wrangler secret put UPLOAD_TOKEN -c tools/media-cloudflare/wrangler.toml
+cd tools/media-cloudflare
+pnpm exec cf workers secrets put UPLOAD_TOKEN
 ```
 
 プラグイン側の設定（slytxt publish の「アップロード用トークン」）に同じ値を入れます。トークンを変更したら両方を差し替えます。
@@ -30,8 +31,8 @@ npx wrangler secret put UPLOAD_TOKEN -c tools/media-cloudflare/wrangler.toml
 
 このため、画像を削除してから `media.slytxt.dev` が 404 を返すまで最大で約 5 分かかります。削除の確認は次の順で行います。
 
-1. `npx wrangler r2 object delete slytxt-writer-media/pub/<key>` を実行し、`Delete complete.` を確認する。
-2. `npx wrangler r2 object get slytxt-writer-media/pub/<key>` が `The specified key does not exist.` を返すことを確認する（R2 側の削除）。
+1. `cf r2 objects delete slytxt-writer-media/pub/<key>` で R2 側のオブジェクトを削除する。
+2. `cf r2 objects get slytxt-writer-media/pub/<key>` が存在しないエラーを返すことを確認する（R2 側の削除）。
 3. 5 分以上待ってから `curl -sI https://media.slytxt.dev/<key>` を実行し、`HTTP/2 404` を確認する（エッジ側の反映）。
 
 すぐに消したい場合は、Cloudflare ダッシュボードのゾーン `slytxt.dev` の「キャッシュの消去」から `https://media.slytxt.dev/<key>` を個別にパージします（手動操作のためこのリポジトリの手順には含めていません）。ブラウザが取得済みの画像は、パージ後もブラウザキャッシュから表示される場合があります。

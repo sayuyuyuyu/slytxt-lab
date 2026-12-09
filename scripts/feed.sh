@@ -16,28 +16,29 @@ EOF
 }
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-config="$root/tools/feed-cloudflare/wrangler.toml"
-wrangler() { npx -y wrangler@latest "$@"; }
+feed_dir="$root/tools/feed-cloudflare"
+db_id="570b8c9d-6ef3-4733-9de3-cf4b70f67c4f"
+cf_cmd() { (cd "$feed_dir" && pnpm exec cf "$@"); }
 
 case "${1:-}" in
   db)
     for file in "$root"/db/*/*.sql; do
-      wrangler d1 execute slytxt-feed -c "$config" --remote --file "$file"
+      cf_cmd d1 query "$db_id" --sql "$(cat "$file")"
     done
     ;;
   sql)
     [ $# -ge 2 ] || { echo '使い方: ./scripts/feed.sh sql "SELECT ..."' >&2; exit 2; }
-    wrangler d1 execute slytxt-feed -c "$config" --remote --command "$2"
+    cf_cmd d1 query "$db_id" --sql "$2"
     ;;
   tables)
-    wrangler d1 execute slytxt-feed -c "$config" --remote --command "SELECT name FROM sqlite_master WHERE type='table'"
+    cf_cmd d1 query "$db_id" --sql "SELECT name FROM sqlite_master WHERE type='table'"
     ;;
   deploy)
-    wrangler deploy -c "$config"
+    cf_cmd deploy
     ;;
   local-db)
     for file in "$root"/db/*/*.sql; do
-      wrangler d1 execute slytxt-feed -c "$config" --local --file "$file"
+      cf_cmd d1 query "$db_id" --local --sql "$(cat "$file")"
     done
     ;;
   *)

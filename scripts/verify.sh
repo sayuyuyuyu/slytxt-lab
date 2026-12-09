@@ -24,7 +24,8 @@ node --experimental-strip-types --test tests/*.test.mjs
 node_modules/.bin/astro build --force
 node_modules/.bin/pagefind --site dist --glob "**/*.html"
 node scripts/check-build.mjs
-npx -y wrangler@4 deploy --dry-run
+node ./node_modules/wrangler/bin/cf-wrangler.js build
+./node_modules/.bin/cf deploy --prebuilt --dry-run
 node scripts/check-comments.mjs
 node scripts/check-e2e-flags.mjs
 node scripts/check-ui-text.mjs

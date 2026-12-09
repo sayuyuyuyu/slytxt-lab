@@ -72,6 +72,13 @@ jobs:
           pnpm --dir tools/obsidian-slytxt run typecheck
           pnpm --dir tools/obsidian-slytxt run build
 
+      - name: Check sub-workers
+        run: |
+          pnpm --dir tools/feed-cloudflare install --frozen-lockfile
+          pnpm --dir tools/feed-cloudflare run check
+          pnpm --dir tools/media-cloudflare install --frozen-lockfile
+          pnpm --dir tools/media-cloudflare run check
+
   e2e:
     name: e2e
     runs-on: ubuntu-latest

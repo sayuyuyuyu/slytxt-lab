@@ -7,6 +7,9 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build --force && pagefind --site dist --glob \"**/*.html\"",
+    "build:worker": "node ./node_modules/wrangler/bin/cf-wrangler.js build",
+    "dev:worker": "node ./node_modules/wrangler/bin/cf-wrangler.js dev",
+    "deploy": "pnpm run build:worker && cf deploy --prebuilt",
     "preview": "astro preview",
     "check": "astro check",
     "verify": "pnpm check && pnpm test && pnpm build && pnpm run check:build && pnpm run check:worker && pnpm run check:comments && pnpm run check:e2e-flags && pnpm run check:ui-text",
@@ -14,7 +17,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "fixture:ui": "node scripts/prepare-ui-fixture.mjs",
     "check:build": "node scripts/check-build.mjs",
-    "check:worker": "npx -y wrangler@4 deploy --dry-run",
+    "check:worker": "pnpm run build:worker && cf deploy --prebuilt --dry-run",
     "check:comments": "node scripts/check-comments.mjs",
     "check:e2e-flags": "node scripts/check-e2e-flags.mjs",
     "test:e2e": "playwright test",
@@ -32,12 +35,16 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@playwright/test": "^1.65.1",
-    "typescript": "^6.0.3"
+    "cf": "^1.0.0",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.172.1"
   },
   "pnpm": {
     "overrides": {
       "astro>sharp": "^0.35.5",
-      "astro>esbuild": "^0.28.1"
+      "astro>esbuild": "^0.28.1",
+      "@emnapi/core": "^1.11.3",
+      "@emnapi/runtime": "^1.11.3"
     }
   }
 }

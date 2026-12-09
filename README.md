@@ -9,7 +9,7 @@
 ## 構成の概要
 
 - フレームワークは Astro（TypeScript）と Pagefind です。
-- 配信は Cloudflare Workers（Static Assets、設定は `wrangler.jsonc`）で行っています。旧 Pages プロジェクトの片付けは [docs/workers-cutover.md](docs/workers-cutover.md) を参照してください。
+- 配信は Cloudflare Workers（Static Assets、設定は `cloudflare.config.ts` と `wrangler.config.ts`）で行っています。旧 Pages プロジェクトの片付けは [docs/workers-cutover.md](docs/workers-cutover.md) を参照してください。
 - CSS は `src/styles/global.css` に手書きします。Tailwind はリセット（preflight）だけを使い、スタイルは独自クラスで当てます。
 - 執筆は [Obsidian プラグイン](tools/obsidian-slytxt/README.md) で行い、Pull Request 経由で公開します。
 
@@ -37,7 +37,7 @@ pnpm run verify     # 公開前の確認（型・テスト・ビルド・生成�
 pnpm test:e2e       # Playwright で主要フローを確認する（手順は e2e/README.md）
 
 pnpm build
-npx wrangler dev    # 静的アセットと /feed/・/api/* を Worker としてローカル実行する
+pnpm run dev:worker # 静的アセットと /feed/・/api/* を Worker としてローカル実行する
 ```
 
 ### 検索の確認と環境変数

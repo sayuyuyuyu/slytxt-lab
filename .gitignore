@@ -3,7 +3,8 @@ dist
 .astro
 .pagefind
 
-# Wrangler local state (cache / R2). Regenerated locally; never commit.
+# Cloudflare CLI & Wrangler local state (cache / Build Output / R2). Regenerated locally; never commit.
+.cloudflare/
 .wrangler/
 .env
 .env.*
