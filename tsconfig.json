@@ -10,6 +10,8 @@
   },
   "exclude": [
     "dist",
-    "tools/obsidian-slytxt"
+    "tools/obsidian-slytxt",
+    "tools/feed-cloudflare",
+    "tools/media-cloudflare"
   ]
 }

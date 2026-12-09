@@ -1,10 +1,11 @@
 # Workers への切り替え手順
 
-サイト本体を Cloudflare Pages から Workers（Static Assets）へ移すための手順です。コードは `worker/index.ts` と `wrangler.jsonc` に入っています。切り替えの本体は Cloudflare 側の操作なので、ここでは順番と確認項目だけを書きます。
+サイト本体を Cloudflare Pages から Workers（Static Assets）へ移すための手順です。コードは `worker/index.ts` と `cloudflare.config.ts`（および `wrangler.config.ts`）に入っています。切り替えの本体は Cloudflare 側の操作なので、ここでは順番と確認項目だけを書きます。
 
-## いまの状態（2026-12-04）
+## いまの状態（2026-12-09）
 
-- 本番は Cloudflare Workers（`slytxt-site`）。`slytxt.dev` は `wrangler.jsonc` の `routes`（`custom_domain`）で付いている。手順の 1・2・4・5・6 は実施済み。
+- 本番は Cloudflare Workers（`slytxt-site`）。`slytxt.dev` は `cloudflare.config.ts` の `domains` で付いている。手順の 1・2・4・5・6 は実施済み。
+- 設定は Wrangler（`wrangler.jsonc`）から Cloudflare CLI（`cf` 1.0、`cloudflare.config.ts`）へ移行済み。Workers Builds のデプロイコマンドは `pnpm run deploy` に合わせる。
 - 残りは secret の登録（手順 3）と Pages プロジェクトの削除（手順 7）。Workers Builds の `main` 連携（手順 5、PR プレビューは未設定）と `functions/` の削除（手順 6）は実施済み。
 - Pages のプロジェクト（`slytxt`）はドメインを外した状態で残っている。戻すときは手順の最後を見る。
 - 経路の処理は `src/lib/` にあり、`worker/index.ts` が呼ぶ。Pages Functions（`functions/`）は削除した。
@@ -57,7 +58,7 @@
 5. GitHub 連携（Workers Builds）を設定する（実施済み、`main` のみ）。
 
    - Cloudflare の Workers & Pages で `slytxt-site` を開き、Settings → Builds でリポジトリとブランチ（`main`）を繋ぐ。
-   - ビルドコマンドは `pnpm install --frozen-lockfile && pnpm build`、デプロイコマンドは `npx wrangler deploy`。Node のバージョンは `.nvmrc` に合わせる。
+   - ビルドコマンドは `pnpm install --frozen-lockfile && pnpm build`、デプロイコマンドは `pnpm run deploy`（内部で `build:worker` と `cf deploy --prebuilt` を実行）。Node のバージョンは `.nvmrc` に合わせる。
    - Pull Request のプレビューが必要なら、Pages のときと同じく PR ごとのデプロイを有効にする。
 
 6. `functions/` を削除する（実施済み）。

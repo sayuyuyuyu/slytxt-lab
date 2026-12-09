@@ -21,15 +21,15 @@
 
 ## 準備
 
-1. リポジトリのルートで D1 のテーブルを適用する（データベース `slytxt-feed` は作成済みで、ID は `wrangler.toml` に設定済み）。
+1. リポジトリのルートで D1 のテーブルを適用する（データベース `slytxt-feed` は作成済みで、ID は `cloudflare.config.ts` に設定済み）。
 
    ```sh
    ./scripts/feed.sh db
    ```
 
-2. データベースを作り直した場合だけ、`wrangler.toml` の `database_id` を差し替える。バインディング名は `FEED` のまま（コードは `env.FEED` を読む）。
+2. データベースを作り直した場合だけ、`cloudflare.config.ts` の `FEED` バインディング ID を差し替える。バインディング名は `FEED` のまま（コードは `env.FEED` を読む）。
 3. Cloudflare Access で `feed.slytxt.dev` にアプリケーションを作り、本人のメールアドレスだけを許可する。
-4. デプロイする。Workers Builds の GitHub 連携（2026-11-18 設定、ルートディレクトリ `tools/feed-cloudflare`、ビルドコマンドなし、デプロイコマンド `npx wrangler deploy`）が `main` への push 時に動く。手動で出す場合は次を実行する。
+4. デプロイする。Workers Builds の GitHub 連携（ルートディレクトリ `tools/feed-cloudflare`、ビルドコマンド `pnpm install --frozen-lockfile && pnpm run build`、デプロイコマンド `pnpm exec cf deploy --prebuilt`）が `main` への push 時に動く。手動で出す場合は次を実行する。
 
    ```sh
    ./scripts/feed.sh deploy
@@ -40,9 +40,9 @@
 ## ローカルで動かす
 
 ```sh
+./scripts/feed.sh local-db
 cd tools/feed-cloudflare
-npx wrangler d1 execute slytxt-feed --local --file ../../db/feed/0001_init.sql
-npx wrangler dev --port 8791
+pnpm run dev -- --port 8791
 ```
 
 `/api/posts` や `/api/media` への書き込みには `x-slytxt-client: 1` が必要です。
@@ -57,7 +57,7 @@ curl -s -X POST http://127.0.0.1:8791/api/media \
 投稿画面の「最近の投稿」から削除すると `deleted_at` が入り、公開一覧から外れます（D1 の行は残ります）。画像の実体は R2 の `pub/` に残るため、消すときはキーを控えて手動で削除します。
 
 ```sh
-npx wrangler r2 object delete slytxt-writer-media/pub/<key>
+cf r2 objects delete slytxt-writer-media/pub/<key>
 ```
 
 消した画像は `media.slytxt.dev` でも最大 5 分で 404 になります（`tools/media-cloudflare/README.md`）。別の記事が同じ画像を参照している可能性があるため、削除前に `grep` で参照を確認してください。
