@@ -135,6 +135,6 @@ refresh token が失効すると取得が失敗し続けます。一覧に「再
 
 ## デプロイ
 
-- サイト本体は Cloudflare Workers（`slytxt-site`）。ドメイン `slytxt.dev` は `wrangler.jsonc` の `routes` で付けています。`main` へのマージで GitHub 連携（`Workers Builds: slytxt-site`）がビルド・デプロイします（PR ごとのプレビュービルドは未設定）。手でデプロイするときは `pnpm build` のあと `npx wrangler deploy`、ローカルで確かめるときは `npx wrangler dev` です。
-- 2つの Worker（media / feed）は `npx wrangler deploy -c tools/<対象>/wrangler.toml` で個別にデプロイします。wrangler はリポジトリの依存には足しません。
-- Workers への切り替え手順、secret の登録、独自ドメインの付け替え、`Workers Builds: slytxt-feed` との関係は `docs/workers-cutover.md` にまとめています。
+- サイト本体は Cloudflare Workers（`slytxt-site`）。設定は `cloudflare.config.ts` と `wrangler.config.ts` にあり、ドメイン `slytxt.dev` は `cloudflare.config.ts` の `domains` で付けています。`main` へのマージで GitHub 連携（`Workers Builds: slytxt-site`）がビルド・デプロイします。手でデプロイするときは `pnpm build` のあと `pnpm run deploy`、ローカルで確かめるときは `pnpm run dev:worker` です。
+- 2つの Worker（media / feed）は各ディレクトリの `cloudflare.config.ts` を使い、`./scripts/feed.sh deploy` または `pnpm --dir tools/<対象> run deploy` で個別にデプロイします（各 `package.json` の `devDependencies` に `cf` と `wrangler` を持ちます）。
+- Workers への切り替え手順、secret の登録、独自ドメインの付け替え、`Workers Builds` チェックとの関係は `docs/workers-cutover.md` にまとめています。

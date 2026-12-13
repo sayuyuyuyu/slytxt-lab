@@ -31,8 +31,8 @@
 ```bash
 pnpm install
 pnpm dev            # 開発サーバーを起動する
-pnpm run preflight  # 編集直後の確認（型・テスト・UI 文字。ビルドは含めない）
-pnpm run verify     # 公開前の確認（型・テスト・ビルド・生成物検証・Worker・コメント・UI 文字）
+pnpm run preflight  # 編集直後の確認（型・テスト・コメント・E2E フラグ・UI 文字。ビルドは含めない）
+pnpm run verify     # 公開前の確認（型・テスト・ビルド・生成物検証・Worker・コメント・E2E フラグ・UI 文字）
 ./scripts/verify.sh # pnpm が無い環境で node_modules の実行ファイルから verify を回す
 pnpm test:e2e       # Playwright で主要フローを確認する（手順は e2e/README.md）
 
@@ -78,4 +78,4 @@ pnpm run dev:worker # 静的アセットと /feed/・/api/* を Worker として
 
 - `main` の branch protection は strict で、必須チェックは `ci` だけです。`main` が進むと PR の必須チェックが「expected」のまま止まるため、`land.sh` は内部で `scripts/merge-pr.sh` を呼んで先に `gh pr update-branch` を実行します。
 - `scripts/merge-pr.sh` は auto-merge を有効にするだけで、マージ完了は待ちません。
-- 既知の失敗として、`Workers Builds: slytxt-feed` はすべての PR で赤になります。feed 投稿 Worker のビルド設定に起因するもので必須チェックではないため、`ci` が通ればマージできます。
+- 既知の失敗として、PR では `Workers Builds: slytxt-feed` と `Workers Builds: slytxt-site` が赤になることがあります。いずれも必須チェックではないため、`ci` が通ればマージできます。
