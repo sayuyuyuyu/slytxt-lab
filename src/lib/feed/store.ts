@@ -20,13 +20,24 @@ export function encodeFeedCursor(post: { createdAt: string; id: string }): strin
   return `${post.createdAt}${CURSOR_SEPARATOR}${post.id}`;
 }
 
+function normalizeCursorTime(raw: string): string | null {
+  if (!CURSOR_TIME.test(raw)) return null;
+  const normalized = raw.includes(".") ? raw : `${raw.slice(0, -1)}.000Z`;
+  const parsed = Date.parse(normalized);
+  if (!Number.isFinite(parsed)) return null;
+  return new Date(parsed).toISOString() === normalized ? normalized : null;
+}
+
 export function decodeFeedCursor(raw: string | null): FeedCursor | null {
   if (raw === null) return { before: null, beforeId: null };
   const at = raw.lastIndexOf(CURSOR_SEPARATOR);
-  if (at < 0) return CURSOR_TIME.test(raw) ? { before: raw, beforeId: null } : null;
-  const before = raw.slice(0, at);
+  if (at < 0) {
+    const before = normalizeCursorTime(raw);
+    return before ? { before, beforeId: null } : null;
+  }
+  const before = normalizeCursorTime(raw.slice(0, at));
   const beforeId = raw.slice(at + 1);
-  if (!CURSOR_TIME.test(before) || !CURSOR_ID.test(beforeId)) return null;
+  if (!before || !CURSOR_ID.test(beforeId)) return null;
   return { before, beforeId };
 }
 

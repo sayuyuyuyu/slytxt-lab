@@ -15,6 +15,7 @@ const els = {
 
 let attachments = [];
 let nextAttachmentId = 1;
+let submitting = false;
 
 const ICON_X =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>';
@@ -22,7 +23,7 @@ const ICON_TRASH =
   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>';
 
 function updateSubmit() {
-  const blocked = attachments.some((item) => item.state !== "done");
+  const blocked = submitting || attachments.some((item) => item.state !== "done");
   els.submit.disabled = els.body.value.trim() === "" || blocked;
 }
 
@@ -229,6 +230,7 @@ async function removePost(post, button) {
 
 els.form.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (submitting) return;
   if (attachments.some((item) => item.state === "uploading")) {
     setStatus("画像のアップロードが終わるのを待ってください。", "error");
     return;
@@ -243,6 +245,7 @@ els.form.addEventListener("submit", async (event) => {
     els.body.focus();
     return;
   }
+  submitting = true;
   els.submit.disabled = true;
   setStatus("投稿しています…");
   try {
@@ -267,6 +270,7 @@ els.form.addEventListener("submit", async (event) => {
   } catch (error) {
     setStatus(error.message, "error");
   } finally {
+    submitting = false;
     updateSubmit();
   }
 });

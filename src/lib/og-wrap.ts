@@ -27,6 +27,9 @@ function textUnits(characters: string[]): number {
 }
 
 export function wrapText(value: string, maxUnits = 17): string[] {
+  if (!Number.isFinite(maxUnits) || maxUnits < 1) {
+    throw new RangeError("maxUnits must be a finite number >= 1");
+  }
   const characters = Array.from(value);
   const lines: string[] = [];
   let start = 0;

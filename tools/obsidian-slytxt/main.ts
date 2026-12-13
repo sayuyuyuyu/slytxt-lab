@@ -256,7 +256,8 @@ export default class SlytxtPublishPlugin extends Plugin {
         if (notifyOnFailure) new Notice("指定したカバー画像が見つからないためカバーなしで公開します。", 10000);
         return "";
       }
-      const mime = MIME_BY_EXTENSION[target.extension.toLowerCase()];
+      const ext = target.extension.toLowerCase();
+      const mime = Object.hasOwn(MIME_BY_EXTENSION, ext) ? MIME_BY_EXTENSION[ext] : undefined;
       if (!mime) {
         if (notifyOnFailure) new Notice("未対応の画像形式のためカバーなしで公開します。", 10000);
         return "";
@@ -417,7 +418,7 @@ const MIME_BY_EXTENSION: Record<string, string> = {
 function mimeFromFile(file: File): string {
   if (file.type) return file.type;
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  return MIME_BY_EXTENSION[ext] ?? "image/jpeg";
+  return (Object.hasOwn(MIME_BY_EXTENSION, ext) ? MIME_BY_EXTENSION[ext] : undefined) ?? "image/jpeg";
 }
 
 function pickImageFile(): Promise<{ bytes: ArrayBuffer; mime: string } | null> {

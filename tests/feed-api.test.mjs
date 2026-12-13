@@ -28,6 +28,9 @@ test("compose: 画像キーは media Worker が配信できる形になる", () 
   assert.equal(feedMediaKey("image/webp", () => 0), `${"0".repeat(32)}.webp`);
   assert.equal(feedMediaKey("image/svg+xml"), null);
   assert.equal(feedMediaKey("text/plain"), null);
+  assert.equal(feedMediaKey("constructor"), null);
+  assert.equal(feedMediaKey("__proto__"), null);
+  assert.equal(feedMediaKey("toString"), null);
   assert.deepEqual(Object.keys(IMAGE_TYPES), ["image/jpeg", "image/png", "image/gif", "image/webp"]);
 });
 
@@ -35,24 +38,37 @@ test("compose: 本文から最初の URL を取る", () => {
   assert.equal(firstUrl("見てこれ https://example.com/a あとで"), "https://example.com/a");
   assert.equal(firstUrl("URL なし"), null);
   assert.equal(firstUrl("https://example.com/a）"), "https://example.com/a");
+  assert.equal(firstUrl("詳しくは「https://example.com/article」を見てね"), "https://example.com/article");
+  assert.equal(firstUrl("https://example.com/a。次の文"), "https://example.com/a");
 });
 
 test("compose: ローカルや私有アドレスは取りに行かない", () => {
   for (const bad of [
     "http://localhost:8787/",
+    "http://localhost./",
+    "http://sub.localhost./",
+    "http://metadata.google.internal./",
+    "http://printer.local./",
     "http://127.0.0.1/",
     "http://127.0.0.2/",
     "http://0.0.0.1/",
     "http://10.0.0.5/",
     "http://100.64.0.1/",
+    "http://192.0.0.1/",
     "http://192.168.1.10/",
+    "http://198.18.0.1/",
     "http://172.20.0.1/",
     "http://169.254.169.254/latest/meta-data/",
     "http://[::1]/",
     "http://[::]/",
+    "http://[::0.0.0.2]/",
     "http://[fe80::1]/",
+    "http://[fec0::1]/",
     "http://[fc00::1]/",
+    "http://[100::1]/",
+    "http://[2002:7f00:0001::]/",
     "http://[::ffff:127.0.0.1]/",
+    "http://[::ffff:0:0:127.0.0.1]/",
     "http://[::127.0.0.1]/",
     "http://[::ffff:0:127.0.0.1]/",
     "http://[64:ff9b::127.0.0.1]/",
@@ -62,6 +78,7 @@ test("compose: ローカルや私有アドレスは取りに行かない", () =>
     assert.equal(isPublicHttpUrl(bad), false, bad);
   }
   assert.equal(isPublicHttpUrl("https://example.com/"), true);
+  assert.equal(isPublicHttpUrl("https://[2606:4700:4700::1111]/"), true);
 });
 
 test("compose: OGP を読み、相対 URL を解決し、実体参照を戻す", () => {
@@ -525,4 +542,70 @@ test("api: JSON null は 400、過大ボディは 413、スキーム違い Origi
     env: { FEED: zeroChangesDb }
   });
   assert.equal(missingDelete.status, 404);
+});
+
+test("compose: OGP パーサーは data-content を誤読せず、クォート内の > や無引用属性を扱う", () => {
+  const html = `<html><head>
+    <meta data-content="wrong" property=og:title content="A > B &amp; &constructor;" />
+    <meta data-property="og:description" content="ignored" />
+    <meta name=description content="正しい説明" />
+  </head></html>`;
+  const link = parseOgp(html, "https://example.com/p");
+  assert.equal(link.title, "A > B & &constructor;");
+  assert.equal(link.description, "正しい説明");
+});
+
+test("api: prototype キーの Content-Type と Content-Length なしの超過ストリームを拒否する", async () => {
+  const media = fakeMedia();
+  const protoRes = await handleFeedApi({
+    request: request("/api/media", {
+      method: "POST",
+      headers: { "x-slytxt-client": "1", "content-type": "constructor" },
+      body: new Uint8Array([1, 2, 3])
+    }),
+    env: { FEED: fakeDb(), MEDIA: media }
+  });
+  assert.equal(protoRes.status, 415);
+  assert.equal(media.store.size, 0);
+
+  let chunksEmitted = 0;
+  const stream = new ReadableStream({
+    pull(controller) {
+      chunksEmitted += 1;
+      controller.enqueue(new Uint8Array(64 * 1024));
+    }
+  });
+  const streamRes = await handleFeedApi({
+    request: new Request("https://feed.slytxt.dev/api/posts", {
+      method: "POST",
+      headers: { "x-slytxt-client": "1", "content-type": "application/json" },
+      body: stream,
+      duplex: "half"
+    }),
+    env: { FEED: fakeDb(), MEDIA: media }
+  });
+  assert.equal(streamRes.status, 413);
+  assert.ok(chunksEmitted <= 3, `chunksEmitted=${chunksEmitted}`);
+});
+
+test("feed worker: 静的画面と API の両方にセキュリティヘッダーを付与する", async () => {
+  const { default: feedWorker } = await import("../tools/feed-cloudflare/src/index.mjs");
+  const env = {
+    FEED: fakeDb(),
+    ASSETS: {
+      async fetch() {
+        return new Response("<html></html>", {
+          status: 200,
+          headers: { "content-type": "text/html; charset=utf-8" }
+        });
+      }
+    }
+  };
+  for (const path of ["/", "/api/posts"]) {
+    const response = await feedWorker.fetch(new Request(`https://feed.slytxt.dev${path}`), env);
+    assert.equal(response.headers.get("x-frame-options"), "DENY", path);
+    assert.equal(response.headers.get("content-security-policy"), "frame-ancestors 'none'", path);
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff", path);
+    assert.match(response.headers.get("strict-transport-security") ?? "", /max-age=31536000/);
+  }
 });

@@ -231,4 +231,26 @@ test("media: HEAD も nosniff を返し、PUT は大文字 Content-Type・空ボ
     env
   );
   assert.equal(oversized.status, 413);
+
+  let chunksEmitted = 0;
+  const stream = new ReadableStream({
+    pull(controller) {
+      chunksEmitted += 1;
+      controller.enqueue(new Uint8Array(2 * 1024 * 1024));
+    }
+  });
+  const streamedOversized = await worker.fetch(
+    new Request(`https://media.slytxt.dev/${UUID_KEY}`, {
+      method: "PUT",
+      headers: {
+        "content-type": "image/png",
+        authorization: "Bearer secret-token"
+      },
+      body: stream,
+      duplex: "half"
+    }),
+    env
+  );
+  assert.equal(streamedOversized.status, 413);
+  assert.ok(chunksEmitted <= 6, `chunksEmitted=${chunksEmitted}`);
 });

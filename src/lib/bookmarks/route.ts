@@ -24,7 +24,8 @@ export function bookmarkParams(pathname: string): { secret: string; path: string
 export function handleBookmarkFeed(context: WorkerContext<BookmarksEnv>): Response | Promise<Response> {
   const raw = context.params.path;
   const segments = Array.isArray(raw) ? raw : raw ? [raw] : [];
-  const format = FORMATS[segments.join("/")];
+  const key = segments.join("/");
+  const format = Object.hasOwn(FORMATS, key) ? FORMATS[key] : undefined;
   if (!format) return new Response("Not Found", { status: 404 });
   return handleFeed(context, format);
 }
