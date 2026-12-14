@@ -97,17 +97,32 @@ export function linkCardHtml({ url, ogp }) {
 const ogpCache = new Map();
 
 
+function parseMetaAttributes(tag) {
+  const attrs = new Map();
+  const body = tag.replace(/^<meta\b/i, "").replace(/\/?>$/, "");
+  const pattern = /(?:^|\s)([a-zA-Z_:][a-zA-Z0-9_.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>\x60]+))/g;
+  for (const match of body.matchAll(pattern)) {
+    const name = match[1].toLowerCase();
+    const value = match[2] ?? match[3] ?? match[4] ?? "";
+    if (!attrs.has(name)) attrs.set(name, value);
+  }
+  return attrs;
+}
+
 function metaContent(html, keys) {
-  const tags = html.match(/<meta\s[^>]*>/gi) ?? [];
+  const tags = html.match(/<meta(?=\s)(?:"[^"]*"|'[^']*'|[^>"'])*>/gi) ?? [];
+  const byKey = new Map();
   for (const tag of tags) {
-    const key =
-      tag.match(/(?:property|name)\s*=\s*"([^"]+)"/i)?.[1] ??
-      tag.match(/(?:property|name)\s*=\s*'([^']+)'/i)?.[1];
-    if (!key || !keys.includes(key.toLowerCase())) continue;
-    const content =
-      tag.match(/content\s*=\s*"([^"]*)"/i)?.[1] ??
-      tag.match(/content\s*=\s*'([^']*)'/i)?.[1];
-    if (content) return decodeHtmlEntities(content);
+    const attrs = parseMetaAttributes(tag);
+    const key = (attrs.get("property") ?? attrs.get("name") ?? "").toLowerCase();
+    const content = attrs.get("content");
+    if (key && content && !byKey.has(key)) {
+      byKey.set(key, decodeHtmlEntities(content));
+    }
+  }
+  for (const target of keys) {
+    const found = byKey.get(target.toLowerCase());
+    if (found) return found;
   }
   return "";
 }
@@ -162,9 +177,15 @@ export async function fetchOgp(url) {
           accept: "text/html,application/xhtml+xml"
         }
       });
-      if (!response.ok) return null;
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => {});
+        return null;
+      }
       const contentType = response.headers.get("content-type") ?? "";
-      if (!contentType.includes("html")) return null;
+      if (!contentType.includes("html")) {
+        await response.body?.cancel().catch(() => {});
+        return null;
+      }
       const html = await readBoundedText(response, 200_000);
       const title =
         metaContent(html, ["og:title", "twitter:title"]) ||

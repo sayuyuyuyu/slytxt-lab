@@ -18,14 +18,14 @@ export type MediaRequest = (options: {
 }) => Promise<{ status: number; json: unknown; text?: string }>;
 
 export function coverKey(mime: string, uuid: string): string {
-  const ext = MIME_TO_EXT[mime];
+  const ext = Object.hasOwn(MIME_TO_EXT, mime) ? MIME_TO_EXT[mime] : undefined;
   if (!ext) {
     throw new MediaError(`対応していない画像形式です: ${mime || "不明"}（jpg / png / gif / webp のみ）`);
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uuid)) {
     throw new MediaError("キーの採番に失敗しました。");
   }
-  return `${uuid}.${ext}`;
+  return `${uuid.toLowerCase()}.${ext}`;
 }
 
 export function assertCoverSize(byteLength: number): void {

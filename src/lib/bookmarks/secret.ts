@@ -1,11 +1,11 @@
 export function matchesSecret(candidate: string | undefined, expected: string | undefined): boolean {
-  if (!expected) return false;
-  if (!candidate) return false;
-  if (candidate.length !== expected.length) return false;
-
-  let diff = 0;
-  for (let index = 0; index < expected.length; index += 1) {
-    diff |= candidate.charCodeAt(index) ^ expected.charCodeAt(index);
+  if (!expected || !candidate) return false;
+  const maxLength = Math.max(candidate.length, expected.length);
+  let diff = candidate.length ^ expected.length;
+  for (let index = 0; index < maxLength; index += 1) {
+    const left = index < candidate.length ? candidate.charCodeAt(index) : 0;
+    const right = index < expected.length ? expected.charCodeAt(index) : 0;
+    diff |= left ^ right;
   }
   return diff === 0;
 }

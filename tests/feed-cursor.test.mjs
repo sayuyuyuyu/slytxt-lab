@@ -3,9 +3,9 @@ import test from "node:test";
 import { decodeFeedCursor, encodeFeedCursor } from "../src/lib/feed/store.ts";
 
 const times = [
-  "2026-01-01T00:00:00Z",
-  "2026-11-16T10:00:00.000Z",
-  "2026-12-31T23:59:59.999Z",
+  ["2026-01-01T00:00:00Z", "2026-01-01T00:00:00.000Z"],
+  ["2026-11-16T10:00:00.000Z", "2026-11-16T10:00:00.000Z"],
+  ["2026-12-31T23:59:59.999Z", "2026-12-31T23:59:59.999Z"],
 ];
 
 const ids = [
@@ -18,14 +18,23 @@ const ids = [
 ];
 
 test("encode and decode feed cursors roundtrip for valid times and ids", () => {
-  for (const createdAt of times) {
+  for (const [createdAt, normalized] of times) {
     for (const id of ids) {
       assert.deepEqual(decodeFeedCursor(encodeFeedCursor({ createdAt, id })), {
-        before: createdAt,
+        before: normalized,
         beforeId: id,
       });
     }
   }
+});
+
+test("decode normalizes second-precision timestamps so SQLite string ordering stays accurate", () => {
+  const cursor = decodeFeedCursor("2026-11-16T10:00:00Z");
+  assert.deepEqual(cursor, {
+    before: "2026-11-16T10:00:00.000Z",
+    beforeId: null,
+  });
+  assert.equal("2026-11-16T10:00:00.500Z" < cursor.before, false);
 });
 
 test("decode accepts a time-only cursor and a null cursor", () => {
@@ -75,6 +84,8 @@ test("decode returns null for malformed full-length cursors", () => {
     "2026-11-16T10:00:00Z+09:00~abc",
     "2026-11-16T10:00:00.000z~abc",
     "2026-11-16T10:00:00.000Zabc",
+    "2026-99-99T99:99:99Z",
+    "2026-02-30T00:00:00.000Z~abc",
   ];
   for (const raw of malformed) {
     assert.equal(decodeFeedCursor(raw), null, JSON.stringify(raw));

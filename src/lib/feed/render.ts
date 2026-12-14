@@ -6,7 +6,7 @@ export const FEED_END = "<!--feed:end-->";
 
 export const MEDIA_ORIGIN = "https://media.slytxt.dev";
 
-const URL_IN_TEXT = /https?:\/\/[^\s<>"'）)】]+/g;
+const URL_IN_TEXT = /https?:\/\/[^\s<>"'）)】」』\]、。]+/g;
 
 function linkify(text: string): string {
   let result = "";

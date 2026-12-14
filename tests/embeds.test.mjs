@@ -153,3 +153,24 @@ test("embeds: fetchOgp は javascript: や data: の og:image を採用しない
     globalThis.fetch = originalFetch;
   }
 });
+
+test("embeds: fetchOgp は属性境界・クォート内の >・og:title 優先・prototype 実体参照を正しく扱う", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(
+      `<html><head>
+        <meta name="twitter:title" content="Twitter Title" />
+        <meta data-content="wrong" property=og:title content="A > B &amp; &constructor;" />
+        <meta name="description" content="Fallback Desc" />
+        <meta property="og:description" content="OG Desc" />
+      </head></html>`,
+      { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+    );
+  try {
+    const ogp = await fetchOgp("https://example.com/meta-edge-cases");
+    assert.equal(ogp?.title, "A > B & &constructor;");
+    assert.equal(ogp?.description, "OG Desc");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

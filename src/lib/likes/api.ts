@@ -80,13 +80,45 @@ function slugFromQuery(request: Request): string {
 
 type BodyResult = { ok: true; slug: string } | { ok: false; status: number; message: string };
 
+async function readBoundedText(request: Request, limit: number): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) {
+    const text = await request.text();
+    return new TextEncoder().encode(text).byteLength > limit ? null : text;
+  }
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
 async function slugFromBody(request: Request): Promise<BodyResult> {
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
     return { ok: false, status: 413, message: "本文が大きすぎます。" };
   }
-  const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) {
+  const text = await readBoundedText(request, MAX_BODY_BYTES);
+  if (text === null) {
     return { ok: false, status: 413, message: "本文が大きすぎます。" };
   }
   let body: unknown;

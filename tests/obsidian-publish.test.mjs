@@ -734,3 +734,22 @@ test("obsidian: 再実行された最新の ci が成功なら失敗扱いにせ
   assert.equal(outcome.state, "failed");
   assert.match(outcome.reason, /Checks: Read-only/);
 });
+
+test("obsidian: 公開時は draft を落とし、日付フォールバックと UUID を正規化する", () => {
+  assert.deepEqual(extractExtras("draft: true\nrating: 5\n"), ["rating: 5"]);
+  assert.equal(normalizeSlug("日本語", "2026/11/10"), "post-20261110");
+  assert.equal(normalizeSlug("日本語", "2026-11-10T09:00:00+09:00"), "post-20261110");
+  assert.equal(normalizeSlug("日本語", ":::"), "post");
+  assert.equal(
+    coverKey("image/png", "11111111-2222-3333-4444-AAAAAAAAAAAA"),
+    "11111111-2222-3333-4444-aaaaaaaaaaaa.png"
+  );
+  assert.throws(
+    () => coverKey("constructor", "11111111-2222-3333-4444-555555555555"),
+    MediaError
+  );
+  assert.throws(
+    () => coverKey("__proto__", "11111111-2222-3333-4444-555555555555"),
+    MediaError
+  );
+});

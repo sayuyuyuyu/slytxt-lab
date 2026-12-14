@@ -16,7 +16,8 @@ const MANAGED_KEYS = new Set([
   "updated",
   "tags",
   "cover",
-  "category"
+  "category",
+  "draft"
 ]);
 
 export function splitFrontmatter(raw: string): { frontmatter: string; body: string } {

@@ -273,3 +273,17 @@ test("feed URL-encodes secrets with special characters in generated links", asyn
   const html = await response.text();
   assert.ok(html.includes(`/bm/${encodeURIComponent(special)}/rss.xml`));
 });
+
+test("feed returns 404 for Object.prototype property names under the secret", async () => {
+  const env = feedEnv();
+  for (const format of ["toString", "constructor", "__proto__", "valueOf"]) {
+    const response = await feedRequest(
+      context({
+        url: `https://slytxt.dev/bm/top-secret/${format}`,
+        params: { secret: "top-secret", path: [format] },
+        env,
+      }),
+    );
+    assert.equal(response.status, 404, format);
+  }
+});

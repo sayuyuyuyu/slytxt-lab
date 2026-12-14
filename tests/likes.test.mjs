@@ -217,4 +217,23 @@ test("likes: 偽装 Content-Type は 415、不正 JSON や配列は 400、過大
   };
   const failed = await handleLikes({ request: write(), env: { FEED: broken } });
   assert.equal(failed.status, 503);
+
+  let chunksEmitted = 0;
+  const stream = new ReadableStream({
+    pull(controller) {
+      chunksEmitted += 1;
+      controller.enqueue(new Uint8Array(1024));
+    }
+  });
+  const streamedHuge = await handleLikes({
+    request: new Request("https://slytxt.dev/api/likes", {
+      method: "POST",
+      headers: { origin: "https://slytxt.dev", "content-type": "application/json" },
+      body: stream,
+      duplex: "half"
+    }),
+    env: { FEED: fakeDb() }
+  });
+  assert.equal(streamedHuge.status, 413);
+  assert.ok(chunksEmitted <= 3, `chunksEmitted=${chunksEmitted}`);
 });

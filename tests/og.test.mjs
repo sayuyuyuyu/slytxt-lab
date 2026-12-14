@@ -39,3 +39,9 @@ test("a single word longer than one line still wraps by width", () => {
 test("wrapping skips a space immediately after a full-width boundary", () => {
   assert.deepEqual(wrapText(`${"あ".repeat(17)} テスト`), ["あ".repeat(17), "テスト"]);
 });
+
+test("wrapText rejects invalid maxUnits instead of looping forever", () => {
+  assert.throws(() => wrapText("あいう", 0.5), RangeError);
+  assert.throws(() => wrapText("あいう", 0), RangeError);
+  assert.throws(() => wrapText("あいう", Number.NaN), RangeError);
+});

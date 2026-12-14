@@ -4,11 +4,14 @@
 
 ## デプロイ
 
+初回は依存をインストールします。
+
 ```sh
+pnpm --dir tools/media-cloudflare install
 pnpm --dir tools/media-cloudflare run deploy
 ```
 
-`cloudflare.config.ts` の `domains` により `https://media.slytxt.dev` に割り当たります。バケット `slytxt-writer-media` は作成済みのものを使います（無い場合は `cf r2 buckets create slytxt-writer-media` で作成します）。
+`cloudflare.config.ts` の `domains` により `https://media.slytxt.dev` に割り当たります。バケット `slytxt-writer-media` は作成済みのものを使います（無い場合は `pnpm --dir tools/media-cloudflare exec cf r2 buckets create --name slytxt-writer-media` で作成します）。
 
 ## アップロード（Obsidian プラグインのカバー画像用）
 
@@ -20,7 +23,7 @@ pnpm --dir tools/media-cloudflare run deploy
 
 ```sh
 cd tools/media-cloudflare
-pnpm exec cf workers secrets put UPLOAD_TOKEN
+pnpm exec cf workers secrets update UPLOAD_TOKEN
 ```
 
 プラグイン側の設定（slytxt publish の「アップロード用トークン」）に同じ値を入れます。トークンを変更したら両方を差し替えます。
@@ -31,8 +34,8 @@ pnpm exec cf workers secrets put UPLOAD_TOKEN
 
 このため、画像を削除してから `media.slytxt.dev` が 404 を返すまで最大で約 5 分かかります。削除の確認は次の順で行います。
 
-1. `cf r2 objects delete slytxt-writer-media/pub/<key>` で R2 側のオブジェクトを削除する。
-2. `cf r2 objects get slytxt-writer-media/pub/<key>` が存在しないエラーを返すことを確認する（R2 側の削除）。
+1. `pnpm --dir tools/media-cloudflare exec cf r2 objects delete pub/<key> --bucket-name slytxt-writer-media` で R2 側のオブジェクトを削除する。
+2. `pnpm --dir tools/media-cloudflare exec cf r2 objects get pub/<key> --bucket-name slytxt-writer-media` が存在しないエラーを返すことを確認する（R2 側の削除）。
 3. 5 分以上待ってから `curl -sI https://media.slytxt.dev/<key>` を実行し、`HTTP/2 404` を確認する（エッジ側の反映）。
 
 すぐに消したい場合は、Cloudflare ダッシュボードのゾーン `slytxt.dev` の「キャッシュの消去」から `https://media.slytxt.dev/<key>` を個別にパージします（手動操作のためこのリポジトリの手順には含めていません）。ブラウザが取得済みの画像は、パージ後もブラウザキャッシュから表示される場合があります。

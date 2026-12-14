@@ -200,18 +200,29 @@ test("worker: 読み取り専用ルートは POST を 405 で拒否しバック�
     X_CLIENT_ID: ""
   });
 
-  for (const path of [
-    "/",
-    "/feed/",
-    "/bm/local-secret/",
-    "/api/bookmarks/connect",
-    "/api/bookmarks/callback"
+  for (const [path, expectedAllow] of [
+    ["/", "GET, HEAD"],
+    ["/feed/", "GET, HEAD"],
+    ["/bm/local-secret/", "GET, HEAD"],
+    ["/api/bookmarks/connect", "GET"],
+    ["/api/bookmarks/callback", "GET"]
   ]) {
     const response = await route(
       context(new Request(`https://slytxt.dev${path}`, { method: "POST" }), workerEnv)
     );
     assert.equal(response.status, 405, path);
-    assert.equal(response.headers.get("allow"), "GET, HEAD", path);
+    assert.equal(response.headers.get("allow"), expectedAllow, path);
   }
   assert.equal(workerEnv.FEED.queries.length, 0);
+
+  for (const path of [
+    "/api/bookmarks/connect?key=admin",
+    "/api/bookmarks/callback?code=abc&state=xyz"
+  ]) {
+    const response = await route(
+      context(new Request(`https://slytxt.dev${path}`, { method: "HEAD" }), workerEnv)
+    );
+    assert.equal(response.status, 405, path);
+    assert.equal(response.headers.get("allow"), "GET", path);
+  }
 });

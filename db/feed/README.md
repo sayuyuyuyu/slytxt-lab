@@ -27,29 +27,29 @@ D1 データベースにテーブルを適用します。リポジトリのル�
 ./scripts/feed.sh db
 ```
 
-- 作成済みの `slytxt-feed` の ID は `570b8c9d-6ef3-4733-9de3-cf4b70f67c4f` で、`tools/feed-cloudflare/wrangler.toml` に設定済みです。作り直した場合だけ差し替えます。
+- 作成済みの `slytxt-feed` の ID は `570b8c9d-6ef3-4733-9de3-cf4b70f67c4f` で、ルートの `cloudflare.config.ts` と `tools/feed-cloudflare/cloudflare.config.ts` に設定済みです。作り直した場合だけ差し替えます。
 - `scripts/feed.sh` は D1 と Worker の操作をまとめたラッパーです（`db` / `sql` / `tables` / `deploy` / `local-db`）。
-- ラッパーを使わず直接適用する場合は `npx wrangler@latest d1 execute slytxt-feed -c tools/feed-cloudflare/wrangler.toml --remote --file db/feed/0001_init.sql` を実行します。
-- D1 のバインディングは `wrangler.jsonc` の `d1_databases`（変数名 `FEED`、コードは `env.FEED` を読む）です。テーブルが無い場合は空の一覧に見せかけず 503 と理由を返します。
+- ラッパーを使わず直接適用する場合は `pnpm exec cf d1 query 570b8c9d-6ef3-4733-9de3-cf4b70f67c4f --sql "$(cat db/feed/0001_init.sql)"` を実行します。
+- D1 のバインディングは `cloudflare.config.ts` の `env.FEED`（コードは `env.FEED` を読む）です。テーブルが無い場合は空の一覧に見せかけず 503 と理由を返します。
 
 ## ローカルで動かす
 
-`wrangler dev` は D1 もローカルで動かせます。
+`pnpm run dev:worker` は D1 もローカルで動かせます。
 
 ```sh
 # ローカルの D1 にテーブルを作る（初回とスキーマ変更時だけ）
-npx wrangler d1 execute slytxt-feed --local --file db/feed/0001_init.sql
-npx wrangler d1 execute slytxt-feed --local --file db/likes/0001_init.sql
+pnpm exec cf d1 raw 570b8c9d-6ef3-4733-9de3-cf4b70f67c4f --local --batch '[{"sql":"CREATE TABLE IF NOT EXISTS feed_posts (id TEXT PRIMARY KEY, body TEXT NOT NULL, created_at TEXT NOT NULL, images TEXT NOT NULL DEFAULT '\''[]'\'', link TEXT, deleted_at TEXT)"},{"sql":"CREATE INDEX IF NOT EXISTS feed_posts_created_at ON feed_posts (created_at DESC, id DESC)"}]'
+pnpm exec cf d1 raw 570b8c9d-6ef3-4733-9de3-cf4b70f67c4f --local --sql "$(cat db/likes/0001_init.sql)"
 
 pnpm build
-npx wrangler dev
+pnpm run dev:worker
 ```
 
 投稿が無いと空状態が表示されます。確認用の 1 件は次のコマンドで入れられます。
 
 ```sh
-npx wrangler d1 execute slytxt-feed --local \
-  --command "INSERT INTO feed_posts (id, body, created_at, images, link) VALUES ('01JC0000000000000000000001', '動作確認の投稿です。', '2026-11-16T09:00:00.000Z', '[]', NULL)"
+pnpm exec cf d1 raw 570b8c9d-6ef3-4733-9de3-cf4b70f67c4f --local \
+  --sql "INSERT INTO feed_posts (id, body, created_at, images, link) VALUES ('01JC0000000000000000000001', '動作確認の投稿です。', '2026-11-16T09:00:00.000Z', '[]', NULL)"
 ```
 
 ## データの形

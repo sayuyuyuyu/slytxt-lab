@@ -31,6 +31,7 @@
 - 編集直後の確認は `pnpm run preflight`（`scripts/preflight.sh`）。型・テスト・コメント・E2E フラグ・UI 文字を回す。ビルドと生成物の検証は含めない（速さのため）。
 - Astro の `check` / `build` がテレメトリ設定ディレクトリの権限で失敗する環境では、`ASTRO_TELEMETRY_DISABLED=1` を付けて実行する。
 - UI またはコンテンツを変更したら、可能な範囲で `pnpm check` と `pnpm run verify` を実行する。pnpm が無い環境では `./scripts/verify.sh`（同じ検証を node_modules の実行ファイルで回す）。
+- `tools/feed-cloudflare/` や `tools/media-cloudflare/` を変更したときは、それぞれ `pnpm --dir tools/<対象> run check` で Worker ビルドを確認する（CI の `Check sub-workers` と同じ）。
 - Cloudflare Workers の Pull Request プレビュー（Workers Builds）が利用できる場合は、主要ページの表示も確認する。
 
 # Issue ループ

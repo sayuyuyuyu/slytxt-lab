@@ -28,7 +28,8 @@ export function decodeHtmlEntities(value: string): string {
           ? String.fromCodePoint(code)
           : whole;
       }
-      return NAMED[body.toLowerCase()] ?? whole;
+      const key = body.toLowerCase();
+      return Object.hasOwn(NAMED, key) ? NAMED[key] : whole;
     }
   );
 }

@@ -17,8 +17,26 @@ EOF
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 feed_dir="$root/tools/feed-cloudflare"
-db_id="570b8c9d-6ef3-4733-9de3-cf4b70f67c4f"
+db_id="$(node -e '
+const fs = require("node:fs");
+const text = fs.readFileSync(process.argv[1], "utf8");
+const match = text.match(/bindings\.d1\(\{[\s\S]*?id:\s*"([0-9a-f-]+)"/);
+if (!match) process.exit(1);
+process.stdout.write(match[1]);
+' "$feed_dir/cloudflare.config.ts")"
 cf_cmd() { (cd "$feed_dir" && pnpm exec cf "$@"); }
+sql_batch() {
+  node -e '
+const fs = require("node:fs");
+const sql = fs.readFileSync(process.argv[1], "utf8");
+const batch = sql
+  .split(/;\s*(?:\r?\n|$)/)
+  .map((stmt) => stmt.trim())
+  .filter(Boolean)
+  .map((stmt) => ({ sql: stmt }));
+process.stdout.write(JSON.stringify(batch));
+' "$1"
+}
 
 case "${1:-}" in
   db)
@@ -38,7 +56,7 @@ case "${1:-}" in
     ;;
   local-db)
     for file in "$root"/db/*/*.sql; do
-      cf_cmd d1 query "$db_id" --local --sql "$(cat "$file")"
+      cf_cmd d1 raw "$db_id" --local --batch "$(sql_batch "$file")"
     done
     ;;
   *)

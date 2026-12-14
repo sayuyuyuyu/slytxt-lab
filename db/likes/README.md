@@ -1,6 +1,6 @@
 # いいね（D1）
 
-記事ページの「いいね」を記録する D1 テーブルと API の仕様です。短文フィードと同じ D1（`slytxt-feed`）を使うため、バインディングは既存の `FEED`（`wrangler.jsonc` の `d1_databases`）を共有します。
+記事ページの「いいね」を記録する D1 テーブルと API の仕様です。短文フィードと同じ D1（`slytxt-feed`）を使うため、バインディングは既存の `FEED`（`cloudflare.config.ts` の `env.FEED`）を共有します。
 
 | 役割 | 場所 |
 | --- | --- |
@@ -31,10 +31,10 @@
 
 ```sh
 # 本番 D1 に適用する
-npx wrangler@latest d1 execute slytxt-feed -c tools/feed-cloudflare/wrangler.toml --remote --file db/likes/0001_init.sql
+pnpm exec cf d1 query 570b8c9d-6ef3-4733-9de3-cf4b70f67c4f --sql "$(cat db/likes/0001_init.sql)"
 
-# ローカルの wrangler dev 用に適用する
-npx wrangler d1 execute slytxt-feed --local --file db/likes/0001_init.sql
+# ローカルの dev:worker 用に適用する
+pnpm exec cf d1 raw 570b8c9d-6ef3-4733-9de3-cf4b70f67c4f --local --sql "$(cat db/likes/0001_init.sql)"
 ```
 
 テーブルが無いまま API を叩くと、`/api/likes` は数が 0 に見える誤認を防ぐため 503 と理由を返します。

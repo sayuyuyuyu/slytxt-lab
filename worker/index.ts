@@ -48,12 +48,12 @@ function withSecurityHeaders(response: Response, path: string): Response {
   });
 }
 
-function methodNotAllowed(): Response {
+function methodNotAllowed(allow = "GET, HEAD"): Response {
   return new Response("Method Not Allowed", {
     status: 405,
     headers: {
       "content-type": "text/plain; charset=utf-8",
-      allow: "GET, HEAD",
+      allow,
       "cache-control": "no-store"
     }
   });
@@ -69,10 +69,10 @@ async function dispatch(context: WorkerRequestContext, path: string): Promise<Re
   if (path === "/api/likes") return handleLikes({ request, env });
 
   if (path === "/api/bookmarks/connect") {
-    return isReadMethod(request.method) ? handleConnect(context) : methodNotAllowed();
+    return request.method === "GET" ? handleConnect(context) : methodNotAllowed("GET");
   }
   if (path === "/api/bookmarks/callback") {
-    return isReadMethod(request.method) ? handleCallback(context) : methodNotAllowed();
+    return request.method === "GET" ? handleCallback(context) : methodNotAllowed("GET");
   }
 
   const bookmark = bookmarkParams(path);

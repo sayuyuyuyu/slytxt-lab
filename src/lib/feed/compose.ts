@@ -42,7 +42,7 @@ export function feedMediaKey(
   contentType: string,
   random: () => number = cryptoRandom
 ): string | null {
-  const ext = IMAGE_TYPES[contentType];
+  const ext = Object.hasOwn(IMAGE_TYPES, contentType) ? IMAGE_TYPES[contentType] : undefined;
   if (!ext) return null;
   let hex = "";
   for (let index = 0; index < 32; index += 1) {
@@ -51,47 +51,83 @@ export function feedMediaKey(
   return `${hex}.${ext}`;
 }
 
+export const FEED_URL_PATTERN = /https?:\/\/[^\s<>"'）)】」』\]、。]+/g;
+
 export function firstUrl(body: string): string | null {
-  const match = body.match(/https?:\/\/[^\s<>"'）)】]+/);
+  const match = body.match(/https?:\/\/[^\s<>"'）)】」』\]、。]+/);
   return match ? match[0] : null;
+}
+
+function isPrivateIpv4Octets(octets: number[]): boolean {
+  if (octets.length !== 4 || octets.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+    return true;
+  }
+  const [a, b, c] = octets;
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 198 && (b === 18 || b === 19)) return true;
+  if (a === 198 && b === 51 && c === 100) return true;
+  if (a === 203 && b === 0 && c === 113) return true;
+  return false;
 }
 
 function isPrivateIpv4(host: string): boolean {
   const match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
   if (!match) return false;
-  const octets = match.slice(1).map(Number);
-  if (octets.some((n) => n > 255)) return true;
-  const [a, b] = octets;
-  if (a === 0 || a === 10 || a === 127 || a >= 224) return true;
-  if (a === 100 && b >= 64 && b <= 127) return true;
-  if (a === 169 && b === 254) return true;
-  if (a === 172 && b >= 16 && b <= 31) return true;
-  if (a === 192 && b === 168) return true;
-  return false;
+  return isPrivateIpv4Octets(match.slice(1).map(Number));
+}
+
+function parseIpv6Groups(host: string): number[] | null {
+  let normalized = host;
+  const ipv4Tail = normalized.match(/:(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4Tail) {
+    const octets = ipv4Tail.slice(1).map(Number);
+    if (octets.some((n) => n > 255)) return null;
+    const hi = ((octets[0] << 8) | octets[1]).toString(16);
+    const lo = ((octets[2] << 8) | octets[3]).toString(16);
+    normalized = normalized.slice(0, ipv4Tail.index) + `:${hi}:${lo}`;
+  }
+
+  const halves = normalized.split("::");
+  if (halves.length > 2) return null;
+
+  const parseSide = (part: string): number[] | null => {
+    if (!part) return [];
+    const items = part.split(":");
+    const values: number[] = [];
+    for (const item of items) {
+      if (!/^[0-9a-f]{1,4}$/.test(item)) return null;
+      values.push(Number.parseInt(item, 16));
+    }
+    return values;
+  };
+
+  const left = parseSide(halves[0]);
+  if (!left) return null;
+  if (halves.length === 1) return left.length === 8 ? left : null;
+
+  const right = parseSide(halves[1]);
+  if (!right) return null;
+  const fill = 8 - left.length - right.length;
+  if (fill < 1) return null;
+  return [...left, ...new Array<number>(fill).fill(0), ...right];
 }
 
 function isPrivateIpv6(host: string): boolean {
-  if (host === "::1" || host === "::" || host === "0:0:0:0:0:0:0:1" || host === "0:0:0:0:0:0:0:0") {
-    return true;
+  const groups = parseIpv6Groups(host);
+  if (!groups) return true;
+  const [g0, g1, g2, g3, g4, g5, g6, g7] = groups;
+
+  if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0xffff) {
+    return isPrivateIpv4Octets([g6 >> 8, g6 & 0xff, g7 >> 8, g7 & 0xff]);
   }
-  if (
-    /^f[cd][0-9a-f]{2}:/.test(host) ||
-    /^fe[89ab][0-9a-f]:/.test(host) ||
-    /^ff[0-9a-f]{2}:/.test(host) ||
-    /^64:ff9b(?::1)?:/.test(host) ||
-    /^2001:db8:/.test(host) ||
-    /^2001:(?:0?:|0000:)/.test(host)
-  ) {
-    return true;
-  }
-  const embeddedDotted = host.match(/^::(?:ffff:(?:0:)?)?(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/);
-  if (embeddedDotted) return isPrivateIpv4(embeddedDotted[1]);
-  const embeddedHex = host.match(/^::(?:ffff:(?:0:)?)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-  if (embeddedHex) {
-    const hi = Number.parseInt(embeddedHex[1], 16);
-    const lo = Number.parseInt(embeddedHex[2], 16);
-    return isPrivateIpv4(`${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`);
-  }
+  if ((g0 & 0xe000) !== 0x2000) return true;
+  if (g0 === 0x2001 && ((g1 & 0xfe00) === 0 || g1 === 0x0db8)) return true;
+  if (g0 === 0x2002) return true;
   return false;
 }
 
@@ -103,7 +139,7 @@ export function isPublicHttpUrl(raw: string): boolean {
     return false;
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return false;
-  const host = url.hostname.toLowerCase().replace(/^\[(.*)\]$/, "$1");
+  const host = url.hostname.toLowerCase().replace(/^\[(.*)\]$/, "$1").replace(/\.+$/, "");
   if (!host) return false;
   if (
     host === "localhost" ||
@@ -118,17 +154,26 @@ export function isPublicHttpUrl(raw: string): boolean {
   return true;
 }
 
+function parseMetaAttributes(tag: string): Map<string, string> {
+  const attrs = new Map<string, string>();
+  const body = tag.replace(/^<meta\b/i, "").replace(/\/?>$/, "");
+  const pattern = /(?:^|\s)([a-zA-Z_:][a-zA-Z0-9_.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>\x60]+))/g;
+  for (const match of body.matchAll(pattern)) {
+    const name = match[1].toLowerCase();
+    const value = match[2] ?? match[3] ?? match[4] ?? "";
+    if (!attrs.has(name)) attrs.set(name, value);
+  }
+  return attrs;
+}
+
 function metaContent(html: string, key: string): string | undefined {
   const target = key.toLowerCase();
-  const tags = html.match(/<meta\b[^>]*>/gi) ?? [];
+  const tags = html.match(/<meta(?=\s)(?:"[^"]*"|'[^']*'|[^>"'])*>/gi) ?? [];
   for (const tag of tags) {
-    const attr =
-      tag.match(/\b(?:property|name)\s*=\s*"([^"]*)"/i)?.[1] ??
-      tag.match(/\b(?:property|name)\s*=\s*'([^']*)'/i)?.[1];
+    const attrs = parseMetaAttributes(tag);
+    const attr = attrs.get("property") ?? attrs.get("name");
     if (!attr || attr.toLowerCase() !== target) continue;
-    const raw =
-      tag.match(/\bcontent\s*=\s*"([^"]*)"/i)?.[1] ??
-      tag.match(/\bcontent\s*=\s*'([^']*)'/i)?.[1];
+    const raw = attrs.get("content");
     if (raw !== undefined) {
       const value = decodeHtmlEntities(raw).trim();
       if (value) return value;

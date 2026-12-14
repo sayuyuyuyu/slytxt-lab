@@ -70,15 +70,48 @@ const STATE_CHANGING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 type JsonBodyResult = { ok: true; value: unknown } | { ok: false; status: number; message: string };
 
+async function readBoundedBytes(request: Request, limit: number): Promise<Uint8Array | null> {
+  const reader = request.body?.getReader();
+  if (!reader) {
+    const buffer = await request.arrayBuffer();
+    return buffer.byteLength > limit ? null : new Uint8Array(buffer);
+  }
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
+}
+
 async function readJson(request: Request, limit = 100_000): Promise<JsonBodyResult> {
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (Number.isFinite(declared) && declared > limit) {
     return { ok: false, status: 413, message: "リクエストが大きすぎます" };
   }
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > limit) {
+  const bytes = await readBoundedBytes(request, limit);
+  if (!bytes) {
     return { ok: false, status: 413, message: "リクエストが大きすぎます" };
   }
+  const text = new TextDecoder().decode(bytes);
   if (!text) return { ok: true, value: {} };
   try {
     return { ok: true, value: JSON.parse(text) };
@@ -124,11 +157,11 @@ async function uploadMedia(request: Request, env: FeedApiEnv): Promise<Response>
   if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES) {
     return error(`画像は${Math.floor(MAX_IMAGE_BYTES / 1024 / 1024)}MBまでです。`, 413);
   }
-  const body = await request.arrayBuffer();
-  if (body.byteLength === 0) return error("画像が空です。", 400);
-  if (body.byteLength > MAX_IMAGE_BYTES) {
+  const body = await readBoundedBytes(request, MAX_IMAGE_BYTES);
+  if (!body) {
     return error(`画像は${Math.floor(MAX_IMAGE_BYTES / 1024 / 1024)}MBまでです。`, 413);
   }
+  if (body.byteLength === 0) return error("画像が空です。", 400);
   try {
     await env.MEDIA.put(`pub/${key}`, body, { httpMetadata: { contentType } });
   } catch {
@@ -151,13 +184,18 @@ async function fetchLink(env: FeedApiEnv, url: string): Promise<FeedPost["link"]
       });
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get("location");
+        await response.body?.cancel().catch(() => {});
         if (!location || hop === MAX_REDIRECTS) return undefined;
         current = new URL(location, current).href;
         continue;
       }
-      if (!response.ok) return { url: current };
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => {});
+        return { url: current };
+      }
       const contentType = response.headers.get("content-type") ?? "";
       if (contentType && !/^(?:text\/(?:html|plain)|application\/xhtml\+xml)/i.test(contentType)) {
+        await response.body?.cancel().catch(() => {});
         return { url: response.url || current };
       }
       const html = await readBoundedText(response, MAX_HTML_BYTES);

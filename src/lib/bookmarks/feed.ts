@@ -93,15 +93,22 @@ export async function readSnapshot(store: KeyValueStore): Promise<BookmarkSnapsh
 async function buildItems(deps: FeedDeps, posts: Awaited<ReturnType<XClient["bookmarks"]>>) {
   const store = deps.store;
   const authors = await readAuthorCache(store);
-  const missing = [...new Set(posts.map((post) => post.authorId))].filter((id) => !authors[id]);
+  const nowIso = deps.now.toISOString();
+  const missing = [...new Set(posts.map((post) => post.authorId))].filter((id) => !Object.hasOwn(authors, id));
 
   if (missing.length > 0) {
-
     const fetched = await deps.x.authors(missing).catch(() => [] as BookmarkAuthor[]);
-    for (const author of fetched) {
-      authors[author.id] = { ...author, seenAt: deps.now.toISOString() };
+    if (fetched.length > 0) {
+      for (const post of posts) {
+        if (Object.hasOwn(authors, post.authorId)) {
+          authors[post.authorId] = { ...authors[post.authorId], seenAt: nowIso };
+        }
+      }
+      for (const author of fetched) {
+        authors[author.id] = { ...author, seenAt: nowIso };
+      }
+      await store.put(AUTHORS_KEY, JSON.stringify(pruneAuthors(authors)));
     }
-    await store.put(AUTHORS_KEY, JSON.stringify(pruneAuthors(authors)));
   }
 
   const items: BookmarkItem[] = [];
