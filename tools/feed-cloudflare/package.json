@@ -11,7 +11,7 @@
     "check": "cf build && cf deploy --prebuilt --dry-run"
   },
   "devDependencies": {
-    "cf": "^1.0.0",
-    "wrangler": "^4.172.1"
+    "cf": "^1.1.0",
+    "wrangler": "^4.176.0"
   }
 }
